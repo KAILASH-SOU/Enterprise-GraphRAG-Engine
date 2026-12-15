@@ -1,0 +1,36 @@
+cat > .gitignore <<'EOF'
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments
+.venv/
+venv/
+
+# Coverage
+.coverage
+htmlcov/
+
+# Build files
+build/
+dist/
+
+# Mac
+.DS_Store
+
+# Logs
+*.log
+
+# Local databases and generated data
+data/
+EOF
