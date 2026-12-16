@@ -1,4 +1,5 @@
 from app.core.config import Settings
+from urllib.parse import urlparse
 
 
 def get_neo4j_driver(settings: Settings) -> "neo4j.Driver":
@@ -33,3 +34,25 @@ def get_qdrant_client(settings: Settings) -> "QdrantClient":
     )
 
     return client
+
+
+async def get_postgres_pool(settings: Settings):
+    try:
+        import asyncpg
+    except ImportError:
+        raise ImportError(
+            "The 'asyncpg' package is not installed. "
+            "Install it with: uv add asyncpg"
+        )
+
+    parsed = urlparse(settings.postgres_url)
+
+    pool = await asyncpg.create_pool(
+        host=parsed.hostname or "localhost",
+        port=parsed.port or 5432,
+        user=settings.postgres_user,
+        password=settings.postgres_password or None,
+        database=settings.postgres_db,
+    )
+
+    return pool
