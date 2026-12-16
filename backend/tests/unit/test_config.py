@@ -51,3 +51,21 @@ def test_load_settings_missing_required():
     finally:
         for key in ["NEO4J_URI", "NEO4J_USERNAME", "NEO4J_PASSWORD"]:
             os.environ.pop(key, None)
+
+
+def test_get_neo4j_driver_import_error():
+    from app.core.config import Settings
+    from app.core.database import get_neo4j_driver
+
+    settings = Settings(
+        neo4j_uri="bolt://localhost:7687",
+        neo4j_username="neo4j",
+        neo4j_password="password",
+        openai_api_key="sk-test",
+    )
+
+    try:
+        get_neo4j_driver(settings)
+        assert False, "Expected ImportError but none was raised"
+    except ImportError as exc:
+        assert "neo4j" in str(exc).lower()
