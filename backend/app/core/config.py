@@ -20,44 +20,84 @@ class Settings:
     postgres_user: str = "postgres"
     postgres_password: str = "postgres"
     postgres_db: str = "graphrag"
+    app_env: str = "development"
+    allowed_origins: tuple[str, ...] = ("http://localhost:8501", "http://127.0.0.1:8501")
+    log_level: str = "INFO"
+    rate_limit_per_minute: int = 120
+    max_upload_bytes: int = 10 * 1024 * 1024
+    openai_base_url: str = ""
+    openai_complex_model: str = "gpt-4o-mini"
+    embedding_dimension: int = 1536
+    max_context_tokens: int = 3500
+    llm_timeout_seconds: float = 30.0
+    redis_url: str = "redis://localhost:6379/0"
+    celery_broker_url: str = "redis://localhost:6379/1"
+    celery_result_backend: str = "redis://localhost:6379/2"
+    celery_task_always_eager: bool = False
+    cache_ttl_seconds: int = 3600
+    jwt_expiration_minutes: int = 1440
+
+
+def _parse_bool(value: str | None, default: bool = False) -> bool:
+    if value is None:
+        return default
+    return value.strip().lower() in ("true", "1", "yes", "on")
+
+
+def _require_env(name: str) -> str:
+    value = os.environ.get(name, "").strip()
+    if not value:
+        raise ValueError(f"Required environment variable '{name}' is not set or is empty.")
+    return value
 
 
 def load_settings() -> Settings:
-    neo4j_uri = os.environ.get("NEO4J_URI", "").strip()
-    if not neo4j_uri:
-        raise ValueError("Required environment variable 'NEO4J_URI' is not set or is empty.")
-
-    neo4j_username = os.environ.get("NEO4J_USERNAME", "").strip()
-    if not neo4j_username:
-        raise ValueError("Required environment variable 'NEO4J_USERNAME' is not set or is empty.")
-
-    neo4j_password = os.environ.get("NEO4J_PASSWORD", "").strip()
-    if not neo4j_password:
-        raise ValueError("Required environment variable 'NEO4J_PASSWORD' is not set or is empty.")
-
+    neo4j_uri = _require_env("NEO4J_URI")
+    neo4j_username = _require_env("NEO4J_USERNAME")
+    neo4j_password = _require_env("NEO4J_PASSWORD")
     neo4j_database = os.environ.get("NEO4J_DATABASE", "neo4j").strip()
 
-    openai_api_key = os.environ.get("OPENAI_API_KEY", "").strip()
-    if not openai_api_key:
-        raise ValueError("Required environment variable 'OPENAI_API_KEY' is not set or is empty.")
-
+    openai_api_key = _require_env("OPENAI_API_KEY")
+    openai_base_url = os.environ.get("OPENAI_BASE_URL", "").strip()
     openai_model = os.environ.get("OPENAI_MODEL", "gpt-4o-mini").strip()
+    openai_complex_model = os.environ.get("OPENAI_COMPLEX_MODEL", openai_model).strip()
+    openai_embedding_model = os.environ.get(
+        "OPENAI_EMBEDDING_MODEL", "text-embedding-3-small"
+    ).strip()
 
-    openai_embedding_model = os.environ.get("OPENAI_EMBEDDING_MODEL", "text-embedding-3-small").strip()
-
-    app_debug_raw = os.environ.get("APP_DEBUG", "false").strip().lower()
-    app_debug = app_debug_raw in ("true", "1", "yes", "on")
-
+    app_env = os.environ.get("APP_ENV", "development").strip().lower()
+    app_debug = _parse_bool(os.environ.get("APP_DEBUG"), default=False)
     app_secret_key = os.environ.get("APP_SECRET_KEY", "").strip()
+
+    if app_env == "production":
+        if app_debug:
+            raise ValueError("APP_DEBUG must be false when APP_ENV=production.")
+        if len(app_secret_key) < 32:
+            raise ValueError(
+                "APP_SECRET_KEY must be at least 32 characters when APP_ENV=production."
+            )
+
+    origins_raw = os.environ.get(
+        "ALLOWED_ORIGINS", "http://localhost:8501,http://127.0.0.1:8501"
+    ).strip()
+    allowed_origins = tuple(o.strip() for o in origins_raw.split(",") if o.strip())
 
     qdrant_url = os.environ.get("QDRANT_URL", "http://localhost:6333").strip()
     qdrant_api_key = os.environ.get("QDRANT_API_KEY", "").strip()
-    qdrant_collection_name = os.environ.get("QDRANT_COLLECTION_NAME", "graphrag_embeddings").strip()
+    qdrant_collection_name = os.environ.get(
+        "QDRANT_COLLECTION_NAME", "graphrag_embeddings"
+    ).strip()
 
     postgres_url = os.environ.get("POSTGRES_URL", "postgresql://localhost:5432").strip()
     postgres_user = os.environ.get("POSTGRES_USER", "postgres").strip()
     postgres_password = os.environ.get("POSTGRES_PASSWORD", "postgres").strip()
     postgres_db = os.environ.get("POSTGRES_DB", "graphrag").strip()
+
+    redis_url = os.environ.get("REDIS_URL", "redis://localhost:6379/0").strip()
+    celery_broker_url = os.environ.get("CELERY_BROKER_URL", "redis://localhost:6379/1").strip()
+    celery_result_backend = os.environ.get(
+        "CELERY_RESULT_BACKEND", "redis://localhost:6379/2"
+    ).strip()
 
     return Settings(
         neo4j_uri=neo4j_uri,
@@ -65,10 +105,20 @@ def load_settings() -> Settings:
         neo4j_password=neo4j_password,
         neo4j_database=neo4j_database,
         openai_api_key=openai_api_key,
+        openai_base_url=openai_base_url,
         openai_model=openai_model,
+        openai_complex_model=openai_complex_model,
         openai_embedding_model=openai_embedding_model,
         app_debug=app_debug,
         app_secret_key=app_secret_key,
+        app_env=app_env,
+        allowed_origins=allowed_origins,
+        log_level=os.environ.get("LOG_LEVEL", "INFO").strip().upper(),
+        rate_limit_per_minute=int(os.environ.get("RATE_LIMIT_PER_MINUTE", "120")),
+        max_upload_bytes=int(os.environ.get("MAX_UPLOAD_BYTES", str(10 * 1024 * 1024))),
+        embedding_dimension=int(os.environ.get("EMBEDDING_DIMENSION", "1536")),
+        max_context_tokens=int(os.environ.get("MAX_CONTEXT_TOKENS", "3500")),
+        llm_timeout_seconds=float(os.environ.get("LLM_TIMEOUT_SECONDS", "30.0")),
         qdrant_url=qdrant_url,
         qdrant_api_key=qdrant_api_key,
         qdrant_collection_name=qdrant_collection_name,
@@ -76,4 +126,12 @@ def load_settings() -> Settings:
         postgres_user=postgres_user,
         postgres_password=postgres_password,
         postgres_db=postgres_db,
+        redis_url=redis_url,
+        celery_broker_url=celery_broker_url,
+        celery_result_backend=celery_result_backend,
+        celery_task_always_eager=_parse_bool(
+            os.environ.get("CELERY_TASK_ALWAYS_EAGER"), default=False
+        ),
+        cache_ttl_seconds=int(os.environ.get("CACHE_TTL_SECONDS", "3600")),
+        jwt_expiration_minutes=int(os.environ.get("JWT_EXPIRATION_MINUTES", "1440")),
     )
