@@ -53,9 +53,11 @@ def test_load_settings_missing_required():
             os.environ.pop(key, None)
 
 
-def test_get_neo4j_driver_import_error():
+def test_get_neo4j_driver_import_error(monkeypatch):
     from app.core.config import Settings
     from app.core.database import get_neo4j_driver
+
+    monkeypatch.setitem(sys.modules, "neo4j", None)
 
     settings = Settings(
         neo4j_uri="bolt://localhost:7687",
