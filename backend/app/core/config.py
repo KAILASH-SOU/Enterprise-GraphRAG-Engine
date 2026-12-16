@@ -13,6 +13,13 @@ class Settings:
     openai_embedding_model: str = "text-embedding-3-small"
     app_debug: bool = False
     app_secret_key: str = ""
+    qdrant_url: str = "http://localhost:6333"
+    qdrant_api_key: str = ""
+    qdrant_collection_name: str = "graphrag_embeddings"
+    postgres_url: str = "postgresql://localhost:5432"
+    postgres_user: str = "postgres"
+    postgres_password: str = "postgres"
+    postgres_db: str = "graphrag"
 
 
 def load_settings() -> Settings:
@@ -43,6 +50,15 @@ def load_settings() -> Settings:
 
     app_secret_key = os.environ.get("APP_SECRET_KEY", "").strip()
 
+    qdrant_url = os.environ.get("QDRANT_URL", "http://localhost:6333").strip()
+    qdrant_api_key = os.environ.get("QDRANT_API_KEY", "").strip()
+    qdrant_collection_name = os.environ.get("QDRANT_COLLECTION_NAME", "graphrag_embeddings").strip()
+
+    postgres_url = os.environ.get("POSTGRES_URL", "postgresql://localhost:5432").strip()
+    postgres_user = os.environ.get("POSTGRES_USER", "postgres").strip()
+    postgres_password = os.environ.get("POSTGRES_PASSWORD", "postgres").strip()
+    postgres_db = os.environ.get("POSTGRES_DB", "graphrag").strip()
+
     return Settings(
         neo4j_uri=neo4j_uri,
         neo4j_username=neo4j_username,
@@ -53,4 +69,11 @@ def load_settings() -> Settings:
         openai_embedding_model=openai_embedding_model,
         app_debug=app_debug,
         app_secret_key=app_secret_key,
+        qdrant_url=qdrant_url,
+        qdrant_api_key=qdrant_api_key,
+        qdrant_collection_name=qdrant_collection_name,
+        postgres_url=postgres_url,
+        postgres_user=postgres_user,
+        postgres_password=postgres_password,
+        postgres_db=postgres_db,
     )
