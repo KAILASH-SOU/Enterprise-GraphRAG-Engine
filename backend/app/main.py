@@ -10,11 +10,15 @@ from app.core.database import get_neo4j_driver
 async def lifespan(app: FastAPI):
     settings = load_settings()
     driver = get_neo4j_driver(settings)
-    app.state.settings = settings
-    app.state.neo4j_driver = driver
-    yield
-    driver.close()
 
+    try:
+        app.state.settings = settings
+        app.state.neo4j_driver = driver
+
+        yield
+
+    finally:
+        driver.close()
 
 
 app = FastAPI(
