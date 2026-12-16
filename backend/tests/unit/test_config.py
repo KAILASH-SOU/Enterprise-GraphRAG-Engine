@@ -35,3 +35,19 @@ def test_load_settings_happy_path():
         # Clean up environment variables we set
         for key in ["NEO4J_URI", "NEO4J_USERNAME", "NEO4J_PASSWORD", "OPENAI_API_KEY"]:
             os.environ.pop(key, None)
+
+
+def test_load_settings_missing_required():
+    # Set Neo4j vars but intentionally omit OPENAI_API_KEY
+    os.environ["NEO4J_URI"] = "bolt://localhost:7687"
+    os.environ["NEO4J_USERNAME"] = "neo4j"
+    os.environ["NEO4J_PASSWORD"] = "test-password"
+
+    try:
+        load_settings()
+        assert False, "Expected ValueError but none was raised"
+    except ValueError:
+        pass  # Expected failure mode
+    finally:
+        for key in ["NEO4J_URI", "NEO4J_USERNAME", "NEO4J_PASSWORD"]:
+            os.environ.pop(key, None)
