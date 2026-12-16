@@ -22,7 +22,9 @@ def test_api_client_sends_bearer_token_and_maps_errors(monkeypatch):
             assert request.headers["Authorization"] == "Bearer test-jwt"
             return httpx.Response(
                 403,
-                json={"error": {"code": "forbidden", "message": "Access denied.", "request_id": "1"}},
+                json={
+                    "error": {"code": "forbidden", "message": "Access denied.", "request_id": "1"}
+                },
             )
         return httpx.Response(404, json={"error": {"code": "not_found", "message": "Missing"}})
 

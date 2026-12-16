@@ -84,9 +84,7 @@ def load_settings() -> Settings:
 
     qdrant_url = os.environ.get("QDRANT_URL", "http://localhost:6333").strip()
     qdrant_api_key = os.environ.get("QDRANT_API_KEY", "").strip()
-    qdrant_collection_name = os.environ.get(
-        "QDRANT_COLLECTION_NAME", "graphrag_embeddings"
-    ).strip()
+    qdrant_collection_name = os.environ.get("QDRANT_COLLECTION_NAME", "graphrag_embeddings").strip()
 
     postgres_url = os.environ.get("POSTGRES_URL", "postgresql://localhost:5432").strip()
     postgres_user = os.environ.get("POSTGRES_USER", "postgres").strip()

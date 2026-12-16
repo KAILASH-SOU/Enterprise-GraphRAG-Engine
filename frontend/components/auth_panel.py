@@ -41,9 +41,7 @@ def render_auth_forms() -> None:
             client = GraphRAGApiClient()
             with st.spinner("Authenticating..."):
                 try:
-                    payload = client.login(
-                        tenant_slug=tenant_slug, email=email, password=password
-                    )
+                    payload = client.login(tenant_slug=tenant_slug, email=email, password=password)
                     _save_session(payload)
                     st.success("Signed in successfully.")
                     st.rerun()

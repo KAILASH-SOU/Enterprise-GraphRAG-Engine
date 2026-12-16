@@ -11,9 +11,7 @@ class DocumentRepository:
     def __init__(self, pool: Any) -> None:
         self._pool = pool
 
-    async def get_by_content_hash(
-        self, tenant_id: str, content_hash: str
-    ) -> DocumentRecord | None:
+    async def get_by_content_hash(self, tenant_id: str, content_hash: str) -> DocumentRecord | None:
         async with self._pool.acquire() as conn:
             row = await conn.fetchrow(
                 """
@@ -103,9 +101,7 @@ class DocumentRepository:
                 )
         return DocumentRecord(**dict(doc_row)), IngestionJobRecord(**dict(job_row))
 
-    async def set_job_celery_id(
-        self, tenant_id: str, job_id: str, celery_task_id: str
-    ) -> None:
+    async def set_job_celery_id(self, tenant_id: str, job_id: str, celery_task_id: str) -> None:
         async with self._pool.acquire() as conn:
             await conn.execute(
                 """
@@ -333,9 +329,7 @@ class DocumentRepository:
             )
         return [row["id"] for row in rows]
 
-    async def upsert_communities(
-        self, tenant_id: str, communities: list[dict[str, Any]]
-    ) -> None:
+    async def upsert_communities(self, tenant_id: str, communities: list[dict[str, Any]]) -> None:
         async with self._pool.acquire() as conn:
             async with conn.transaction():
                 await conn.execute(

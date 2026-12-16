@@ -19,8 +19,7 @@ def get_openai_client(settings: Settings) -> Any:
         from openai import AsyncOpenAI
     except ImportError as exc:
         raise ImportError(
-            "The 'openai' package is not installed. "
-            "Install it with: uv add openai"
+            "The 'openai' package is not installed. Install it with: uv add openai"
         ) from exc
 
     kwargs: dict[str, Any] = {

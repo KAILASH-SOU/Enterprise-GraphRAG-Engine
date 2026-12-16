@@ -32,7 +32,9 @@ def get_analytics_repo(request: Request) -> AnalyticsRepository:
     return AnalyticsRepository(request.app.state.postgres_pool)
 
 
-def get_vector_repo(request: Request, settings: Settings = Depends(get_settings)) -> VectorRepository:
+def get_vector_repo(
+    request: Request, settings: Settings = Depends(get_settings)
+) -> VectorRepository:
     return VectorRepository(request.app.state.qdrant_client, settings.qdrant_collection_name)
 
 
@@ -132,9 +134,7 @@ async def get_current_user(
     secret = resolve_signing_secret(settings.app_secret_key, settings.app_env)
     payload = decode_access_token(token, secret)
 
-    allowed = await cache_repo.check_rate_limit(
-        payload.tenant_id, settings.rate_limit_per_minute
-    )
+    allowed = await cache_repo.check_rate_limit(payload.tenant_id, settings.rate_limit_per_minute)
     if not allowed:
         raise RateLimitError()
     return payload

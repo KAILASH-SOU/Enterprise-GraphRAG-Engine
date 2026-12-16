@@ -27,6 +27,8 @@ async def readiness_check(request: Request) -> Response:
     # PostgreSQL check
     try:
         pool = getattr(request.app.state, "postgres_pool", None)
+        if pool is None:
+            raise RuntimeError("postgres_pool missing")
         async with pool.acquire() as conn:
             await conn.fetchval("SELECT 1")
         checks["postgres"] = "ok"
@@ -37,6 +39,8 @@ async def readiness_check(request: Request) -> Response:
     # Neo4j check
     try:
         driver = getattr(request.app.state, "neo4j_driver", None)
+        if driver is None:
+            raise RuntimeError("neo4j_driver missing")
         driver.verify_connectivity()
         checks["neo4j"] = "ok"
     except Exception:
@@ -46,6 +50,8 @@ async def readiness_check(request: Request) -> Response:
     # Qdrant check
     try:
         qdrant = getattr(request.app.state, "qdrant_client", None)
+        if qdrant is None:
+            raise RuntimeError("qdrant_client missing")
         qdrant.get_collections()
         checks["qdrant"] = "ok"
     except Exception:

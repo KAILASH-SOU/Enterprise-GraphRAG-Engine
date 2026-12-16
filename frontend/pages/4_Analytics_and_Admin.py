@@ -1,10 +1,3 @@
-import os
-import sys
-
-_FRONTEND_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-if _FRONTEND_DIR not in sys.path:
-    sys.path.insert(0, _FRONTEND_DIR)
-
 import streamlit as st
 from api_client import ApiClientError
 from components.auth_panel import require_authenticated_client
@@ -12,7 +5,9 @@ from components.charts import render_analytics_overview
 
 st.set_page_config(page_title="Analytics & Admin", page_icon="📊", layout="wide")
 st.title("Cost, Performance & Security Analytics")
-st.caption("Monitor token consumption, cache efficiency, latency percentiles, users, and audit trails.")
+st.caption(
+    "Monitor token consumption, cache efficiency, latency percentiles, users, and audit trails."
+)
 
 client = require_authenticated_client()
 if client is None:
@@ -51,9 +46,7 @@ if user_role == "admin":
         if submitted:
             with st.spinner("Creating user..."):
                 try:
-                    client.create_user(
-                        email=new_email, password=new_password, role=new_role
-                    )
+                    client.create_user(email=new_email, password=new_password, role=new_role)
                     st.success(f"User `{new_email}` created with role `{new_role}`.")
                     st.rerun()
                 except ApiClientError as exc:

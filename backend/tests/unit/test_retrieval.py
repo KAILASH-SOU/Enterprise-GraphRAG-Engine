@@ -9,7 +9,10 @@ from app.services.retrieval_service import (
 
 def test_classify_query_modes():
     assert classify_query("Summarize the main themes across all documents") == "global_summary"
-    assert classify_query("Who owns the Payment API and how does it relate to PCI?") == "multi_hop_relational"
+    assert (
+        classify_query("Who owns the Payment API and how does it relate to PCI?")
+        == "multi_hop_relational"
+    )
     assert classify_query("What is the retention window for logs?") == "factual_lookup"
 
 

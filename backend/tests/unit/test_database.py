@@ -7,8 +7,8 @@ backend_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__
 if backend_dir not in sys.path:
     sys.path.insert(0, backend_dir)
 
-from app.core.config import Settings
-from app.core.database import get_postgres_pool, get_qdrant_client
+from app.core.config import Settings  # noqa: E402
+from app.core.database import get_postgres_pool, get_qdrant_client  # noqa: E402
 
 
 def test_get_qdrant_client_init():

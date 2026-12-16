@@ -1,10 +1,3 @@
-import os
-import sys
-
-_FRONTEND_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-if _FRONTEND_DIR not in sys.path:
-    sys.path.insert(0, _FRONTEND_DIR)
-
 import streamlit as st
 from api_client import ApiClientError
 from components.auth_panel import require_authenticated_client

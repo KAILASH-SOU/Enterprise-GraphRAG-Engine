@@ -57,9 +57,7 @@ class GraphRAGApiClient:
         except httpx.TimeoutException as exc:
             raise ApiClientError("Backend request timed out. Please try again.") from exc
         except httpx.RequestError as exc:
-            raise ApiClientError(
-                f"Unable to connect to backend API at {self.base_url}."
-            ) from exc
+            raise ApiClientError(f"Unable to connect to backend API at {self.base_url}.") from exc
 
         if response.status_code >= 400:
             message = f"Request failed with status {response.status_code}."

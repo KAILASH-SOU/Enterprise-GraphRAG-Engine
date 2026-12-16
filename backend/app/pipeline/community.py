@@ -52,7 +52,8 @@ def detect_communities(
         member_names = [node_map[m]["name"] for m in sorted(members)]
         member_set = set(members)
         rel_snippets = [
-            f"{node_map[e['source']]['name']} -[{e['relation_type']}]-> {node_map[e['target']]['name']}"
+            f"{node_map[e['source']]['name']} -[{e['relation_type']}]-> "
+            f"{node_map[e['target']]['name']}"
             for e in edges
             if e.get("source") in member_set and e.get("target") in member_set
         ][:10]
@@ -98,7 +99,10 @@ async def summarize_communities(
                     temperature=0.0,
                     max_tokens=140,
                     messages=[
-                        {"role": "system", "content": "You summarize enterprise knowledge clusters."},
+                        {
+                            "role": "system",
+                            "content": "You summarize enterprise knowledge clusters.",
+                        },
                         {"role": "user", "content": prompt},
                     ],
                 )

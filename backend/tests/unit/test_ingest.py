@@ -7,8 +7,8 @@ backend_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__
 if backend_dir not in sys.path:
     sys.path.insert(0, backend_dir)
 
-from app.core.config import Settings
-from app.pipeline.ingest import ingest_document
+from app.core.config import Settings  # noqa: E402
+from app.pipeline.ingest import ingest_document  # noqa: E402
 
 
 def _mock_qdrant_client_module():
@@ -72,7 +72,9 @@ async def test_ingest_document_empty_text():
             openai_client=mock_openai_client,
         )
     finally:
-        _restore_qdrant_client_module(mock_qdrant_client_module_original, mock_qdrant_models_original)
+        _restore_qdrant_client_module(
+            mock_qdrant_client_module_original, mock_qdrant_models_original
+        )
 
     assert result == {
         "document_id": "doc_empty",
@@ -145,7 +147,9 @@ async def test_ingest_document_happy_path():
                 openai_client=mock_openai_client,
             )
     finally:
-        _restore_qdrant_client_module(mock_qdrant_client_module_original, mock_qdrant_models_original)
+        _restore_qdrant_client_module(
+            mock_qdrant_client_module_original, mock_qdrant_models_original
+        )
 
     # Verify return value
     assert result == {

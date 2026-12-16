@@ -86,9 +86,7 @@ def create_app(*, custom_lifespan: Any = None) -> FastAPI:
 
     register_exception_handlers(application)
 
-    origins_env = os.environ.get(
-        "ALLOWED_ORIGINS", "http://localhost:8501,http://127.0.0.1:8501"
-    )
+    origins_env = os.environ.get("ALLOWED_ORIGINS", "http://localhost:8501,http://127.0.0.1:8501")
     allowed_origins = [origin.strip() for origin in origins_env.split(",") if origin.strip()]
 
     application.add_middleware(

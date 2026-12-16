@@ -10,8 +10,10 @@ logger = get_logger(__name__)
 _EXTRACTION_SYSTEM_PROMPT = """You extract a clean knowledge graph from enterprise text.
 Return strictly valid JSON with keys:
 - "entities": list of {"name": string, "type": string, "description": string}
-- "relationships": list of {"source": string, "target": string, "relation": string, "description": string}
-Keep entity names concise and canonical. Use uppercase snake_case for relation (e.g. OWNED_BY, USES, DEPENDS_ON, PART_OF, GOVERNS).
+- "relationships": list of {"source": string, "target": string, "relation": string,
+  "description": string}
+Keep entity names concise and canonical. Use uppercase snake_case for relation
+(e.g. OWNED_BY, USES, DEPENDS_ON, PART_OF, GOVERNS).
 Extract at most 12 entities and 15 relationships per chunk."""
 
 

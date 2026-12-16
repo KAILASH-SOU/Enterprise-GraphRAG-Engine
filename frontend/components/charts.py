@@ -13,10 +13,9 @@ def render_analytics_overview(summary: dict) -> None:
     c5.metric("Total Tokens", f"{int(summary.get('total_tokens', 0)):,}")
     c6.metric("Total LLM Cost", f"${float(summary.get('total_cost_usd', 0.0)):.6f}")
     c7.metric("Est. Cache Savings", f"${float(summary.get('estimated_savings_usd', 0.0)):.6f}")
-    c8.metric(
-        "Latency (p50 / p95)",
-        f"{float(summary.get('p50_latency_ms', 0.0)):.1f} / {float(summary.get('p95_latency_ms', 0.0)):.1f} ms",
-    )
+    p50 = float(summary.get("p50_latency_ms", 0.0))
+    p95 = float(summary.get("p95_latency_ms", 0.0))
+    c8.metric("Latency (p50 / p95)", f"{p50:.1f} / {p95:.1f} ms")
 
 
 def render_subgraph(nodes: list[dict], edges: list[dict]) -> None:
@@ -25,7 +24,11 @@ def render_subgraph(nodes: list[dict], edges: list[dict]) -> None:
         st.info("No graph nodes or relationships match your current filter.")
         return
 
-    dot_lines = ["digraph KnowledgeGraph {", "  rankdir=LR;", '  node [shape=ellipse, style=filled, fillcolor="#eef4ff"];']
+    dot_lines = [
+        "digraph KnowledgeGraph {",
+        "  rankdir=LR;",
+        '  node [shape=ellipse, style=filled, fillcolor="#eef4ff"];',
+    ]
     for node in nodes:
         name = str(node["name"]).replace('"', '\\"')
         etype = str(node.get("entity_type", "CONCEPT")).replace('"', '\\"')

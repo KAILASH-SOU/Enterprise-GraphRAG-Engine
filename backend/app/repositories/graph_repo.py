@@ -153,12 +153,15 @@ class GraphRepository:
                 MATCH (seed:Entity {{tenant_id: $tenant_id}})
                 WHERE any(term IN $terms WHERE seed.canonical_name CONTAINS term
                     OR toLower(seed.name) CONTAINS term)
-                OPTIONAL MATCH path = (seed)-[r:RELATED_TO*1..{safe_hops}]-(neighbor:Entity {{tenant_id: $tenant_id}})
+                OPTIONAL MATCH path = (seed)-[r:RELATED_TO*1..{safe_hops}]-(
+                    neighbor:Entity {{tenant_id: $tenant_id}}
+                )
                 WITH seed, relationships(path) AS rels
                 UNWIND coalesce(rels, [null]) AS edge
                 WITH seed, edge
                 WHERE edge IS NOT NULL
-                MATCH (a:Entity {{tenant_id: $tenant_id}})-[edge]->(b:Entity {{tenant_id: $tenant_id}})
+                MATCH (a:Entity {{tenant_id: $tenant_id}})
+                      -[edge]->(b:Entity {{tenant_id: $tenant_id}})
                 RETURN DISTINCT a.name AS source,
                                 edge.relation_type AS relation,
                                 b.name AS target,
@@ -209,7 +212,9 @@ class GraphRepository:
 
         return {"triples": triples, "chunk_keys": chunk_keys, "entities": entities}
 
-    def export_tenant_entity_graph(self, tenant_id: str) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    def export_tenant_entity_graph(
+        self, tenant_id: str
+    ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
         """Exports tenant entities and relationships for community detection."""
         with self._driver.session(database=self._database) as session:
             nodes = [
@@ -229,7 +234,9 @@ class GraphRepository:
                 dict(r)
                 for r in session.run(
                     """
-                    MATCH (a:Entity {tenant_id: $tenant_id})-[r:RELATED_TO {tenant_id: $tenant_id}]->(b:Entity {tenant_id: $tenant_id})
+                    MATCH (a:Entity {tenant_id: $tenant_id})
+                          -[r:RELATED_TO {tenant_id: $tenant_id}]->
+                          (b:Entity {tenant_id: $tenant_id})
                     RETURN a.canonical_name AS source,
                            b.canonical_name AS target,
                            r.relation_type AS relation_type
@@ -278,7 +285,9 @@ class GraphRepository:
             rows = session.run(
                 """
                 MATCH (e:Entity {tenant_id: $tenant_id})
-                WHERE $search = '' OR e.canonical_name CONTAINS $search OR toLower(e.name) CONTAINS $search
+                WHERE $search = ''
+                   OR e.canonical_name CONTAINS $search
+                   OR toLower(e.name) CONTAINS $search
                 OPTIONAL MATCH (e)-[r:RELATED_TO {tenant_id: $tenant_id}]-()
                 RETURN e.canonical_name AS canonical_name,
                        e.name AS name,
@@ -295,15 +304,15 @@ class GraphRepository:
             )
             return [dict(r) for r in rows]
 
-    def get_subgraph(
-        self, tenant_id: str, entity: str = "", limit: int = 50
-    ) -> dict[str, Any]:
+    def get_subgraph(self, tenant_id: str, entity: str = "", limit: int = 50) -> dict[str, Any]:
         clean_entity = entity.strip().lower()
         with self._driver.session(database=self._database) as session:
             if clean_entity:
                 rows = session.run(
                     """
-                    MATCH (a:Entity {tenant_id: $tenant_id})-[r:RELATED_TO {tenant_id: $tenant_id}]->(b:Entity {tenant_id: $tenant_id})
+                    MATCH (a:Entity {tenant_id: $tenant_id})
+                          -[r:RELATED_TO {tenant_id: $tenant_id}]->
+                          (b:Entity {tenant_id: $tenant_id})
                     WHERE a.canonical_name CONTAINS $entity OR b.canonical_name CONTAINS $entity
                     RETURN a.name AS source,
                            a.entity_type AS source_type,
@@ -319,7 +328,9 @@ class GraphRepository:
             else:
                 rows = session.run(
                     """
-                    MATCH (a:Entity {tenant_id: $tenant_id})-[r:RELATED_TO {tenant_id: $tenant_id}]->(b:Entity {tenant_id: $tenant_id})
+                    MATCH (a:Entity {tenant_id: $tenant_id})
+                          -[r:RELATED_TO {tenant_id: $tenant_id}]->
+                          (b:Entity {tenant_id: $tenant_id})
                     RETURN a.name AS source,
                            a.entity_type AS source_type,
                            r.relation_type AS relation,

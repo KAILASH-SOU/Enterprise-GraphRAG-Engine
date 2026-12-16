@@ -98,6 +98,4 @@ def decode_access_token(token: str, secret_key: str) -> TokenPayload:
 def assert_role(role: str, allowed_roles: tuple[str, ...]) -> None:
     """Raises AuthorizationError when the caller role is not permitted."""
     if role not in allowed_roles:
-        raise AuthorizationError(
-            f"Role '{role}' is not permitted to perform this operation."
-        )
+        raise AuthorizationError(f"Role '{role}' is not permitted to perform this operation.")

@@ -29,7 +29,7 @@ def render_query_result(result: dict) -> None:
     graph_paths = result.get("graph_paths", [])
     if graph_paths:
         st.markdown("### Multi-Hop Knowledge Graph Evidence")
-        dot_lines = ["digraph G {", '  rankdir=LR;', '  node [shape=box, style=rounded];']
+        dot_lines = ["digraph G {", "  rankdir=LR;", "  node [shape=box, style=rounded];"]
         for path in graph_paths[:15]:
             src = _escape_dot(path["source"])
             tgt = _escape_dot(path["target"])

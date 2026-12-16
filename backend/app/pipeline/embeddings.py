@@ -1,7 +1,9 @@
 from typing import Any
 
 
-async def get_embedding(text: str, client: Any, model: str = "text-embedding-3-small") -> list[float]:
+async def get_embedding(
+    text: str, client: Any, model: str = "text-embedding-3-small"
+) -> list[float]:
     """Generates a single embedding vector using the configured OpenAI-compatible client."""
     if not text or not text.strip():
         raise ValueError("text must not be empty or whitespace only.")

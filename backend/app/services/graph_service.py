@@ -29,7 +29,9 @@ class GraphService:
         self._cache_repo = cache_repo
         self._openai_client = openai_client
 
-    def list_entities(self, *, tenant_id: str, search: str = "", limit: int = 50) -> list[dict[str, Any]]:
+    def list_entities(
+        self, *, tenant_id: str, search: str = "", limit: int = 50
+    ) -> list[dict[str, Any]]:
         return self._graph_repo.list_entities(tenant_id=tenant_id, search=search, limit=limit)
 
     def get_subgraph(self, *, tenant_id: str, entity: str = "", limit: int = 50) -> dict[str, Any]:

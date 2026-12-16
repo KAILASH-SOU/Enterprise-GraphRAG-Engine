@@ -1,17 +1,12 @@
-import os
-import sys
-
-_FRONTEND_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-if _FRONTEND_DIR not in sys.path:
-    sys.path.insert(0, _FRONTEND_DIR)
-
 import streamlit as st
 from api_client import ApiClientError
 from components.auth_panel import require_authenticated_client
 
 st.set_page_config(page_title="Documents & Jobs", page_icon="📄", layout="wide")
 st.title("Documents & Ingestion Jobs")
-st.caption("Upload enterprise documents, inspect chunks, track background jobs, and manage retention.")
+st.caption(
+    "Upload enterprise documents, inspect chunks, track background jobs, and manage retention."
+)
 
 client = require_authenticated_client()
 if client is None:

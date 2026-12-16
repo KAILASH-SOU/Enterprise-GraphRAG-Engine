@@ -9,7 +9,7 @@ logger = get_logger(__name__)
 
 
 class CacheRepository:
-    """Redis repository for query caching, embedding caching, corpus versioning, and rate limiting."""
+    """Redis repository for query/embedding caches, corpus versions, and rate limiting."""
 
     def __init__(self, redis_client: Any | None, default_ttl_seconds: int = 3600) -> None:
         self._redis = redis_client
@@ -22,7 +22,9 @@ class CacheRepository:
             val = await self._redis.get(f"graphrag:corpus_ver:{tenant_id}")
             return int(val) if val else 1
         except Exception as exc:
-            logger.warning("Redis corpus version read failed", extra={"extra_data": {"error": str(exc)}})
+            logger.warning(
+                "Redis corpus version read failed", extra={"extra_data": {"error": str(exc)}}
+            )
             return 1
 
     async def bump_corpus_version(self, tenant_id: str) -> int:
@@ -31,7 +33,9 @@ class CacheRepository:
         try:
             return int(await self._redis.incr(f"graphrag:corpus_ver:{tenant_id}"))
         except Exception as exc:
-            logger.warning("Redis corpus version bump failed", extra={"extra_data": {"error": str(exc)}})
+            logger.warning(
+                "Redis corpus version bump failed", extra={"extra_data": {"error": str(exc)}}
+            )
             return 1
 
     @staticmethod
@@ -55,7 +59,9 @@ class CacheRepository:
                 return None
             return json.loads(raw)
         except Exception as exc:
-            logger.warning("Redis query cache read failed", extra={"extra_data": {"error": str(exc)}})
+            logger.warning(
+                "Redis query cache read failed", extra={"extra_data": {"error": str(exc)}}
+            )
             return None
 
     async def set_cached_query(
@@ -72,7 +78,9 @@ class CacheRepository:
             key = self._query_cache_key(tenant_id, version, retrieval_mode, question)
             await self._redis.setex(key, self._ttl, json.dumps(payload))
         except Exception as exc:
-            logger.warning("Redis query cache write failed", extra={"extra_data": {"error": str(exc)}})
+            logger.warning(
+                "Redis query cache write failed", extra={"extra_data": {"error": str(exc)}}
+            )
 
     async def get_cached_embedding(self, model: str, text: str) -> list[float] | None:
         if self._redis is None:
@@ -86,9 +94,7 @@ class CacheRepository:
         except Exception:
             return None
 
-    async def set_cached_embedding(
-        self, model: str, text: str, embedding: list[float]
-    ) -> None:
+    async def set_cached_embedding(self, model: str, text: str, embedding: list[float]) -> None:
         if self._redis is None:
             return
         try:
@@ -109,5 +115,7 @@ class CacheRepository:
                 await self._redis.expire(key, 65)
             return int(count) <= limit_per_minute
         except Exception as exc:
-            logger.warning("Redis rate limiter degraded gracefully", extra={"extra_data": {"error": str(exc)}})
+            logger.warning(
+                "Redis rate limiter degraded gracefully", extra={"extra_data": {"error": str(exc)}}
+            )
             return True

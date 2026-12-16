@@ -15,8 +15,7 @@ def get_neo4j_driver(settings: Settings) -> Any:
         from neo4j import GraphDatabase
     except ImportError as exc:
         raise ImportError(
-            "The 'neo4j' package is not installed. "
-            "Install it with: uv add neo4j"
+            "The 'neo4j' package is not installed. Install it with: uv add neo4j"
         ) from exc
 
     return GraphDatabase.driver(
@@ -29,8 +28,7 @@ def get_qdrant_client(settings: Settings) -> Any:
     """Creates a Qdrant vector database client from application settings."""
     if QdrantClient is None:
         raise ImportError(
-            "The 'qdrant-client' package is not installed. "
-            "Install it with: uv add qdrant-client"
+            "The 'qdrant-client' package is not installed. Install it with: uv add qdrant-client"
         )
 
     return QdrantClient(
@@ -45,8 +43,7 @@ async def get_postgres_pool(settings: Settings) -> Any:
         import asyncpg
     except ImportError as exc:
         raise ImportError(
-            "The 'asyncpg' package is not installed. "
-            "Install it with: uv add asyncpg"
+            "The 'asyncpg' package is not installed. Install it with: uv add asyncpg"
         ) from exc
 
     parsed = urlparse(settings.postgres_url)
@@ -66,8 +63,7 @@ def get_redis_client(settings: Settings) -> Any:
         import redis.asyncio as redis_async
     except ImportError as exc:
         raise ImportError(
-            "The 'redis' package is not installed. "
-            "Install it with: uv add redis"
+            "The 'redis' package is not installed. Install it with: uv add redis"
         ) from exc
 
     return redis_async.from_url(settings.redis_url, decode_responses=True)

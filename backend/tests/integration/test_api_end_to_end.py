@@ -4,8 +4,6 @@ from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from fastapi.testclient import TestClient
-
 from app.api.dependencies import (
     get_analytics_repo,
     get_cache_repo,
@@ -17,6 +15,7 @@ from app.api.dependencies import (
 from app.core.config import Settings
 from app.main import create_app
 from app.models.domain import DocumentRecord, IngestionJobRecord, TenantRecord, UserRecord
+from fastapi.testclient import TestClient
 
 
 class InMemoryTenantRepo:
@@ -32,7 +31,13 @@ class InMemoryTenantRepo:
         return self.tenants.get(tenant_id)
 
     async def create_tenant_with_admin(
-        self, *, tenant_name: str, tenant_slug: str, retention_days: int, email: str, password_hash: str
+        self,
+        *,
+        tenant_name: str,
+        tenant_slug: str,
+        retention_days: int,
+        email: str,
+        password_hash: str,
     ) -> tuple[TenantRecord, UserRecord]:
         now = datetime.now(UTC)
         tenant = TenantRecord(
@@ -57,7 +62,11 @@ class InMemoryTenantRepo:
 
     async def get_user_by_email(self, tenant_id: str, email: str) -> UserRecord | None:
         return next(
-            (u for u in self.users.values() if u.tenant_id == tenant_id and u.email == email.lower()),
+            (
+                u
+                for u in self.users.values()
+                if u.tenant_id == tenant_id and u.email == email.lower()
+            ),
             None,
         )
 
@@ -65,7 +74,9 @@ class InMemoryTenantRepo:
         user = self.users.get(user_id)
         return user if user and user.tenant_id == tenant_id else None
 
-    async def create_user(self, *, tenant_id: str, email: str, password_hash: str, role: str) -> UserRecord:
+    async def create_user(
+        self, *, tenant_id: str, email: str, password_hash: str, role: str
+    ) -> UserRecord:
         user = UserRecord(
             id=str(uuid.uuid4()),
             tenant_id=tenant_id,
@@ -118,7 +129,11 @@ class InMemoryDocumentRepo:
 
     async def get_by_content_hash(self, tenant_id: str, content_hash: str) -> DocumentRecord | None:
         return next(
-            (d for d in self.documents.values() if d.tenant_id == tenant_id and d.content_hash == content_hash),
+            (
+                d
+                for d in self.documents.values()
+                if d.tenant_id == tenant_id and d.content_hash == content_hash
+            ),
             None,
         )
 
@@ -130,7 +145,14 @@ class InMemoryDocumentRepo:
         return [d for d in self.documents.values() if d.tenant_id == tenant_id][:limit]
 
     async def create_document_and_job(
-        self, *, tenant_id: str, uploaded_by: str | None, title: str, source_type: str, content_hash: str, expires_at: datetime | None
+        self,
+        *,
+        tenant_id: str,
+        uploaded_by: str | None,
+        title: str,
+        source_type: str,
+        content_hash: str,
+        expires_at: datetime | None,
     ) -> tuple[DocumentRecord, IngestionJobRecord]:
         now = datetime.now(UTC)
         doc = DocumentRecord(
@@ -164,19 +186,30 @@ class InMemoryDocumentRepo:
 
     async def mark_job_processing(self, tenant_id: str, job_id: str, document_id: str) -> None:
         job = self.jobs[job_id]
-        self.jobs[job_id] = IngestionJobRecord(**{**job.__dict__, "status": "processing", "attempts": job.attempts + 1})
+        self.jobs[job_id] = IngestionJobRecord(
+            **{**job.__dict__, "status": "processing", "attempts": job.attempts + 1}
+        )
         doc = self.documents[document_id]
         self.documents[document_id] = DocumentRecord(**{**doc.__dict__, "status": "processing"})
 
     async def replace_chunks_and_complete_job(
-        self, *, tenant_id: str, document_id: str, job_id: str, chunks: list[tuple[int, str, str, int]], entities_extracted: int, relationships_created: int
+        self,
+        *,
+        tenant_id: str,
+        document_id: str,
+        job_id: str,
+        chunks: list[tuple[int, str, str, int]],
+        entities_extracted: int,
+        relationships_created: int,
     ) -> None:
         self.chunks[document_id] = [
             {"chunk_index": idx, "chunk_text": txt, "token_count": tok}
             for idx, txt, _, tok in chunks
         ]
         doc = self.documents[document_id]
-        self.documents[document_id] = DocumentRecord(**{**doc.__dict__, "status": "completed", "chunk_count": len(chunks)})
+        self.documents[document_id] = DocumentRecord(
+            **{**doc.__dict__, "status": "completed", "chunk_count": len(chunks)}
+        )
         job = self.jobs[job_id]
         self.jobs[job_id] = IngestionJobRecord(
             **{
@@ -188,24 +221,41 @@ class InMemoryDocumentRepo:
             }
         )
 
-    async def mark_job_failed(self, tenant_id: str, job_id: str, document_id: str, error_message: str) -> None:
+    async def mark_job_failed(
+        self, tenant_id: str, job_id: str, document_id: str, error_message: str
+    ) -> None:
         job = self.jobs[job_id]
-        self.jobs[job_id] = IngestionJobRecord(**{**job.__dict__, "status": "failed", "error_message": error_message})
+        self.jobs[job_id] = IngestionJobRecord(
+            **{**job.__dict__, "status": "failed", "error_message": error_message}
+        )
 
     async def get_job(self, tenant_id: str, job_id: str) -> IngestionJobRecord | None:
         job = self.jobs.get(job_id)
         return job if job and job.tenant_id == tenant_id else None
 
-    async def get_latest_job_for_document(self, tenant_id: str, document_id: str) -> IngestionJobRecord | None:
-        return next((j for j in self.jobs.values() if j.tenant_id == tenant_id and j.document_id == document_id), None)
+    async def get_latest_job_for_document(
+        self, tenant_id: str, document_id: str
+    ) -> IngestionJobRecord | None:
+        return next(
+            (
+                j
+                for j in self.jobs.values()
+                if j.tenant_id == tenant_id and j.document_id == document_id
+            ),
+            None,
+        )
 
     async def list_jobs(self, tenant_id: str, limit: int = 50) -> list[IngestionJobRecord]:
         return [j for j in self.jobs.values() if j.tenant_id == tenant_id][:limit]
 
-    async def list_chunks_for_document(self, tenant_id: str, document_id: str) -> list[dict[str, Any]]:
+    async def list_chunks_for_document(
+        self, tenant_id: str, document_id: str
+    ) -> list[dict[str, Any]]:
         return self.chunks.get(document_id, [])
 
-    async def get_chunk_texts_by_keys(self, tenant_id: str, keys: list[tuple[str, int]]) -> dict[tuple[str, int], dict[str, Any]]:
+    async def get_chunk_texts_by_keys(
+        self, tenant_id: str, keys: list[tuple[str, int]]
+    ) -> dict[tuple[str, int], dict[str, Any]]:
         res = {}
         for doc_id, idx in keys:
             doc = self.documents.get(doc_id)
@@ -232,7 +282,8 @@ class InMemoryDocumentRepo:
     async def list_expired_document_ids(self, tenant_id: str) -> list[str]:
         now = datetime.now(UTC)
         return [
-            d.id for d in self.documents.values()
+            d.id
+            for d in self.documents.values()
             if d.tenant_id == tenant_id and d.expires_at is not None and d.expires_at <= now
         ]
 
@@ -248,7 +299,14 @@ class InMemoryVectorRepo:
     def __init__(self) -> None:
         self.points: list[dict[str, Any]] = []
 
-    def upsert_document_chunks(self, *, tenant_id: str, document_id: str, document_title: str, chunks: list[tuple[int, str, list[float]]]) -> int:
+    def upsert_document_chunks(
+        self,
+        *,
+        tenant_id: str,
+        document_id: str,
+        document_title: str,
+        chunks: list[tuple[int, str, list[float]]],
+    ) -> int:
         self.delete_document_vectors(tenant_id=tenant_id, document_id=document_id)
         for idx, text, vec in chunks:
             self.points.append(
@@ -263,10 +321,19 @@ class InMemoryVectorRepo:
             )
         return len(chunks)
 
-    def search_similar(self, *, tenant_id: str, query_vector: list[float], limit: int = 5, document_ids: list[str] | None = None) -> list[dict[str, Any]]:
+    def search_similar(
+        self,
+        *,
+        tenant_id: str,
+        query_vector: list[float],
+        limit: int = 5,
+        document_ids: list[str] | None = None,
+    ) -> list[dict[str, Any]]:
         matches = [
-            p for p in self.points
-            if p["tenant_id"] == tenant_id and (not document_ids or p["document_id"] in document_ids)
+            p
+            for p in self.points
+            if p["tenant_id"] == tenant_id
+            and (not document_ids or p["document_id"] in document_ids)
         ]
         return [
             {
@@ -281,7 +348,9 @@ class InMemoryVectorRepo:
 
     def delete_document_vectors(self, *, tenant_id: str, document_id: str) -> None:
         self.points = [
-            p for p in self.points if not (p["tenant_id"] == tenant_id and p["document_id"] == document_id)
+            p
+            for p in self.points
+            if not (p["tenant_id"] == tenant_id and p["document_id"] == document_id)
         ]
 
 
@@ -292,7 +361,16 @@ class InMemoryGraphRepo:
         self.chunk_mentions: list[tuple[str, str, int, str]] = []
 
     def write_document_graph(
-        self, *, tenant_id: str, document_id: str, title: str, source_type: str, preview: str, chunks: list[tuple[int, str]], chunk_entities: dict[int, list[Any]], relationships: list[Any]
+        self,
+        *,
+        tenant_id: str,
+        document_id: str,
+        title: str,
+        source_type: str,
+        preview: str,
+        chunks: list[tuple[int, str]],
+        chunk_entities: dict[int, list[Any]],
+        relationships: list[Any],
     ) -> int:
         for idx, _ in chunks:
             for ent in chunk_entities.get(idx, []):
@@ -318,17 +396,24 @@ class InMemoryGraphRepo:
         return len(chunks) + 1
 
     def delete_document_graph(self, *, tenant_id: str, document_id: str) -> None:
-        self.edges = [e for e in self.edges if not (e["tenant_id"] == tenant_id and e["document_id"] == document_id)]
-        self.chunk_mentions = [m for m in self.chunk_mentions if not (m[0] == tenant_id and m[1] == document_id)]
+        self.edges = [
+            e
+            for e in self.edges
+            if not (e["tenant_id"] == tenant_id and e["document_id"] == document_id)
+        ]
+        self.chunk_mentions = [
+            m for m in self.chunk_mentions if not (m[0] == tenant_id and m[1] == document_id)
+        ]
         active = {m[3] for m in self.chunk_mentions if m[0] == tenant_id}
         for key in list(self.entities.keys()):
             if key[0] == tenant_id and key[1] not in active:
                 self.entities.pop(key, None)
 
-    def find_relevant_subgraph(self, *, tenant_id: str, terms: list[str], hops: int = 2, limit: int = 25) -> dict[str, Any]:
+    def find_relevant_subgraph(
+        self, *, tenant_id: str, terms: list[str], hops: int = 2, limit: int = 25
+    ) -> dict[str, Any]:
         matched_keys = {
-            k[1] for k in self.entities
-            if k[0] == tenant_id and any(t in k[1] for t in terms)
+            k[1] for k in self.entities if k[0] == tenant_id and any(t in k[1] for t in terms)
         }
         triples = [
             {
@@ -338,7 +423,8 @@ class InMemoryGraphRepo:
                 "description": e["description"],
             }
             for e in self.edges
-            if e["tenant_id"] == tenant_id and (e["source"] in matched_keys or e["target"] in matched_keys)
+            if e["tenant_id"] == tenant_id
+            and (e["source"] in matched_keys or e["target"] in matched_keys)
         ][:limit]
         chunk_keys = [
             {"document_id": m[1], "chunk_index": m[2], "matched_entities": [m[3]]}
@@ -347,7 +433,9 @@ class InMemoryGraphRepo:
         ][:limit]
         return {"triples": triples, "chunk_keys": chunk_keys, "entities": []}
 
-    def export_tenant_entity_graph(self, tenant_id: str) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    def export_tenant_entity_graph(
+        self, tenant_id: str
+    ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
         nodes = [v for k, v in self.entities.items() if k[0] == tenant_id]
         edges = [e for e in self.edges if e["tenant_id"] == tenant_id]
         return nodes, edges
@@ -358,10 +446,19 @@ class InMemoryGraphRepo:
                 if (tenant_id, member) in self.entities:
                     self.entities[(tenant_id, member)]["community_id"] = comm["community_key"]
 
-    def list_entities(self, tenant_id: str, search: str = "", limit: int = 50) -> list[dict[str, Any]]:
+    def list_entities(
+        self, tenant_id: str, search: str = "", limit: int = 50
+    ) -> list[dict[str, Any]]:
         q = search.strip().lower()
         return [
-            {**v, "degree": sum(1 for e in self.edges if e["tenant_id"] == tenant_id and k[1] in (e["source"], e["target"]))}
+            {
+                **v,
+                "degree": sum(
+                    1
+                    for e in self.edges
+                    if e["tenant_id"] == tenant_id and k[1] in (e["source"], e["target"])
+                ),
+            }
             for k, v in self.entities.items()
             if k[0] == tenant_id and (not q or q in k[1])
         ][:limit]
@@ -379,7 +476,10 @@ class InMemoryGraphRepo:
             for e in self.edges
             if e["tenant_id"] == tenant_id and (not q or q in e["source"] or q in e["target"])
         ][:limit]
-        nodes = [{"name": n, "entity_type": "CONCEPT"} for n in {e["source"] for e in edges} | {e["target"] for e in edges}]
+        nodes = [
+            {"name": n, "entity_type": "CONCEPT"}
+            for n in {e["source"] for e in edges} | {e["target"] for e in edges}
+        ]
         return {"nodes": nodes, "edges": edges}
 
 
@@ -396,11 +496,15 @@ class InMemoryCacheRepo:
         self.versions[tenant_id] = self.versions.get(tenant_id, 1) + 1
         return self.versions[tenant_id]
 
-    async def get_cached_query(self, tenant_id: str, retrieval_mode: str, question: str) -> dict[str, Any] | None:
+    async def get_cached_query(
+        self, tenant_id: str, retrieval_mode: str, question: str
+    ) -> dict[str, Any] | None:
         ver = await self.get_corpus_version(tenant_id)
         return self.qcache.get(f"{tenant_id}:v{ver}:{retrieval_mode}:{question.strip().lower()}")
 
-    async def set_cached_query(self, tenant_id: str, retrieval_mode: str, question: str, payload: dict[str, Any]) -> None:
+    async def set_cached_query(
+        self, tenant_id: str, retrieval_mode: str, question: str, payload: dict[str, Any]
+    ) -> None:
         ver = await self.get_corpus_version(tenant_id)
         self.qcache[f"{tenant_id}:v{ver}:{retrieval_mode}:{question.strip().lower()}"] = payload
 
@@ -448,22 +552,34 @@ class FakeOpenAIClient:
     def __init__(self) -> None:
         self.chat_calls = 0
         self.embeddings = type("EmbNS", (), {"create": self._embed_create})()
-        self.chat = type("ChatNS", (), {"completions": type("CompNS", (), {"create": self._chat_create})()})()
+        self.chat = type(
+            "ChatNS", (), {"completions": type("CompNS", (), {"create": self._chat_create})()}
+        )()
 
     async def _embed_create(self, *, input: Any, model: str) -> Any:
         items = input if isinstance(input, list) else [input]
         data = [type("Emb", (), {"embedding": [0.1, 0.2, 0.3]})() for _ in items]
         return type("Resp", (), {"data": data})()
 
-    async def _chat_create(self, *, model: str, messages: list[dict[str, str]], **kwargs: Any) -> Any:
+    async def _chat_create(
+        self, *, model: str, messages: list[dict[str, str]], **kwargs: Any
+    ) -> Any:
         self.chat_calls += 1
         system_msg = messages[0]["content"]
         if "extract a clean knowledge graph" in system_msg:
             content = json.dumps(
                 {
                     "entities": [
-                        {"name": "Zero Trust Policy", "type": "POLICY", "description": "Security rule"},
-                        {"name": "Platform Security Team", "type": "TEAM", "description": "Owns policy"},
+                        {
+                            "name": "Zero Trust Policy",
+                            "type": "POLICY",
+                            "description": "Security rule",
+                        },
+                        {
+                            "name": "Platform Security Team",
+                            "type": "TEAM",
+                            "description": "Owns policy",
+                        },
                     ],
                     "relationships": [
                         {
@@ -549,7 +665,11 @@ def test_end_to_end_multi_tenant_rbac_ingestion_query_and_cache():
         assert viewer_res.status_code == 201
         login_viewer = client.post(
             "/api/v1/auth/login",
-            json={"tenant_slug": "acme-corp", "email": "viewer@acme.com", "password": "Password123!"},
+            json={
+                "tenant_slug": "acme-corp",
+                "email": "viewer@acme.com",
+                "password": "Password123!",
+            },
         )
         headers_a_viewer = {"Authorization": f"Bearer {login_viewer.json()['access_token']}"}
 
@@ -562,7 +682,9 @@ def test_end_to_end_multi_tenant_rbac_ingestion_query_and_cache():
             ).status_code
             == 403
         )
-        assert client.get("/api/v1/analytics/audit-logs", headers=headers_a_viewer).status_code == 403
+        assert (
+            client.get("/api/v1/analytics/audit-logs", headers=headers_a_viewer).status_code == 403
+        )
 
         # 4. Ingest document as Tenant A admin + test SHA-256 deduplication
         ingest_res = client.post(
@@ -653,7 +775,9 @@ def test_end_to_end_multi_tenant_rbac_ingestion_query_and_cache():
 
         # 9. Retention purge & delete
         doc = doc_repo.documents[doc_id]
-        doc_repo.documents[doc_id] = DocumentRecord(**{**doc.__dict__, "expires_at": datetime.now(UTC) - timedelta(days=1)})
+        doc_repo.documents[doc_id] = DocumentRecord(
+            **{**doc.__dict__, "expires_at": datetime.now(UTC) - timedelta(days=1)}
+        )
         purge_res = client.post("/api/v1/documents/retention/purge", headers=headers_a_admin)
         assert purge_res.status_code == 200
         assert purge_res.json()["purged_count"] == 1

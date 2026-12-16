@@ -61,7 +61,8 @@ async def ingest_document(
     async with postgres_pool.acquire() as conn:
         for i, chunk in enumerate(chunks):
             await conn.execute(
-                "INSERT INTO document_chunks (document_id, chunk_index, chunk_text) VALUES ($1, $2, $3)",
+                "INSERT INTO document_chunks (document_id, chunk_index, chunk_text) "
+                "VALUES ($1, $2, $3)",
                 document_id,
                 i,
                 chunk,
@@ -142,7 +143,9 @@ async def run_enterprise_ingestion(
         # Extract entities/relationships concurrently per chunk (bounded to avoid rate bursts)
         semaphore = asyncio.Semaphore(4)
 
-        async def _extract_one(chunk_str: str) -> tuple[list[ExtractedEntity], list[ExtractedRelationship]]:
+        async def _extract_one(
+            chunk_str: str,
+        ) -> tuple[list[ExtractedEntity], list[ExtractedRelationship]]:
             async with semaphore:
                 return await extract_entities_and_relationships(
                     chunk_str, openai_client, model=settings.openai_model
@@ -169,9 +172,7 @@ async def run_enterprise_ingestion(
             tenant_id=tenant_id,
             document_id=document_id,
             document_title=title,
-            chunks=[
-                (idx, chunk, embeddings[idx]) for idx, chunk in enumerate(chunks)
-            ],
+            chunks=[(idx, chunk, embeddings[idx]) for idx, chunk in enumerate(chunks)],
         )
 
         graph_repo.write_document_graph(
@@ -209,7 +210,9 @@ async def run_enterprise_ingestion(
     except Exception as exc:
         logger.exception(
             "Enterprise ingestion failed",
-            extra={"extra_data": {"tenant_id": tenant_id, "document_id": document_id, "job_id": job_id}},
+            extra={
+                "extra_data": {"tenant_id": tenant_id, "document_id": document_id, "job_id": job_id}
+            },
         )
         await document_repo.mark_job_failed(tenant_id, job_id, document_id, str(exc))
         raise

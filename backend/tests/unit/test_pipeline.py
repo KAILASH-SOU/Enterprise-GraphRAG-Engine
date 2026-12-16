@@ -2,7 +2,6 @@ import json
 from unittest.mock import AsyncMock
 
 import pytest
-
 from app.core.exceptions import ValidationError
 from app.pipeline.community import detect_communities, summarize_communities
 from app.pipeline.embeddings import get_embeddings_batch
@@ -67,7 +66,9 @@ async def test_extract_entities_and_relationships_parses_and_deduplicates():
     mock_client = AsyncMock()
     mock_msg = type("Msg", (), {"content": json.dumps(payload)})()
     mock_choice = type("Choice", (), {"message": mock_msg})()
-    mock_client.chat.completions.create.return_value = type("Resp", (), {"choices": [mock_choice]})()
+    mock_client.chat.completions.create.return_value = type(
+        "Resp", (), {"choices": [mock_choice]}
+    )()
 
     entities, relationships = await extract_entities_and_relationships("text", mock_client)
     assert len(entities) == 2

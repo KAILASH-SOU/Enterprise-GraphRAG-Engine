@@ -18,16 +18,60 @@ logger = get_logger(__name__)
 
 _STOPWORDS = frozenset(
     {
-        "the", "and", "for", "with", "that", "this", "from", "what", "which", "who",
-        "whom", "where", "when", "why", "how", "are", "was", "were", "does", "did",
-        "have", "has", "had", "into", "about", "across", "between", "all", "can",
+        "the",
+        "and",
+        "for",
+        "with",
+        "that",
+        "this",
+        "from",
+        "what",
+        "which",
+        "who",
+        "whom",
+        "where",
+        "when",
+        "why",
+        "how",
+        "are",
+        "was",
+        "were",
+        "does",
+        "did",
+        "have",
+        "has",
+        "had",
+        "into",
+        "about",
+        "across",
+        "between",
+        "all",
+        "can",
     }
 )
 
-_GLOBAL_HINTS = ("summarize", "summary", "overview", "themes", "overall", "main topics", "across all")
+_GLOBAL_HINTS = (
+    "summarize",
+    "summary",
+    "overview",
+    "themes",
+    "overall",
+    "main topics",
+    "across all",
+)
 _MULTIHOP_HINTS = (
-    "relate", "relationship", "connect", "depends", "owned by", "who owns",
-    "impact", "chain", "path", "linked", "between", "responsible",
+    "relate",
+    "relationship",
+    "connect",
+    "depends",
+    "owned by",
+    "who owns",
+    "impact",
+    "chain",
+    "path",
+    "linked",
+    "between",
+    "responsible",
 )
 
 
@@ -227,7 +271,9 @@ class RetrievalService:
         if not fused_chunks and not graph_triples and not communities_used:
             latency_ms = round((time.perf_counter() - started) * 1000.0, 2)
             empty_result = {
-                "answer": "No matching knowledge was found in your organization's indexed documents.",
+                "answer": (
+                    "No matching knowledge was found in your organization's indexed documents."
+                ),
                 "query_type": query_type,
                 "retrieval_mode_used": mode_used,
                 "citations": [],
@@ -402,7 +448,10 @@ class RetrievalService:
         if fused_chunks:
             chunk_lines = ["[Document Evidence]"]
             for chunk in fused_chunks:
-                header = f"[{chunk['document_id']}:{chunk['chunk_index']}] ({chunk.get('document_title', '')})"
+                header = (
+                    f"[{chunk['document_id']}:{chunk['chunk_index']}] "
+                    f"({chunk.get('document_title', '')})"
+                )
                 body = f"{header}\n{chunk['chunk_text']}"
                 cost = estimate_tokens(body)
                 if used_tokens + cost > max_tokens:
@@ -428,9 +477,10 @@ class RetrievalService:
                     {
                         "role": "system",
                         "content": (
-                            "You are an enterprise knowledge assistant. Answer ONLY using the provided context. "
-                            "Cite sources inline using [document_id:chunk_index] when referencing document chunks, "
-                            "and mention graph relationships when relevant. If context is insufficient, say so clearly."
+                            "You are an enterprise knowledge assistant. Answer ONLY using the "
+                            "provided context. Cite sources inline using [document_id:chunk_index] "
+                            "when referencing document chunks, and mention graph relationships "
+                            "when relevant. If context is insufficient, say so clearly."
                         ),
                     },
                     {

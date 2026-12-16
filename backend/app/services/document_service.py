@@ -1,5 +1,6 @@
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
-from typing import Any, Callable
+from typing import Any
 
 from app.core.config import Settings
 from app.core.exceptions import NotFoundError, PayloadTooLargeError, ValidationError

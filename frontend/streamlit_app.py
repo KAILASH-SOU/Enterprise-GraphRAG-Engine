@@ -1,10 +1,3 @@
-import os
-import sys
-
-_FRONTEND_DIR = os.path.dirname(os.path.abspath(__file__))
-if _FRONTEND_DIR not in sys.path:
-    sys.path.insert(0, _FRONTEND_DIR)
-
 import streamlit as st
 from api_client import ApiClientError, GraphRAGApiClient
 from components.auth_panel import render_auth_forms, render_sidebar_session
@@ -16,9 +9,7 @@ st.set_page_config(
 )
 
 st.title("Enterprise GraphRAG Platform")
-st.caption(
-    "Multi-tenant, cost-optimized hybrid Graph + Vector knowledge retrieval and reasoning."
-)
+st.caption("Multi-tenant, cost-optimized hybrid Graph + Vector knowledge retrieval and reasoning.")
 
 # Backend status check
 with st.sidebar:

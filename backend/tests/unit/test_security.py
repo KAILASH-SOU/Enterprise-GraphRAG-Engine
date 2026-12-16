@@ -1,5 +1,4 @@
 import pytest
-
 from app.core.exceptions import AuthenticationError, AuthorizationError
 from app.core.security import (
     assert_role,
@@ -47,14 +46,14 @@ def test_jwt_invalid_secret_rejected():
         tenant_id="tenant-1",
         role="viewer",
         email="viewer@acme.com",
-        secret_key="secret-one",
+        secret_key="secret-one-at-least-32-chars-long!",
     )
     with pytest.raises(AuthenticationError):
-        decode_access_token(token, "secret-two")
+        decode_access_token(token, "secret-two-at-least-32-chars-long!")
 
 
 def test_jwt_expired_rejected():
-    secret = "secret-key"
+    secret = "expired-secret-key-at-least-32-chars!"
     token = create_access_token(
         user_id="user-1",
         tenant_id="tenant-1",

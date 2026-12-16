@@ -55,13 +55,9 @@ class VectorRepository:
     ) -> list[dict[str, Any]]:
         from qdrant_client.models import FieldCondition, Filter, MatchAny, MatchValue
 
-        conditions: list[Any] = [
-            FieldCondition(key="tenant_id", match=MatchValue(value=tenant_id))
-        ]
+        conditions: list[Any] = [FieldCondition(key="tenant_id", match=MatchValue(value=tenant_id))]
         if document_ids:
-            conditions.append(
-                FieldCondition(key="document_id", match=MatchAny(any=document_ids))
-            )
+            conditions.append(FieldCondition(key="document_id", match=MatchAny(any=document_ids)))
 
         tenant_filter = Filter(must=conditions)
         response = self._client.query_points(

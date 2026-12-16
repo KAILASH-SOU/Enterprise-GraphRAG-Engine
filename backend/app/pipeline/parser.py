@@ -4,9 +4,8 @@ import io
 import json
 from pathlib import Path
 
-from pypdf import PdfReader
-
 from app.core.exceptions import ValidationError
+from pypdf import PdfReader
 
 SUPPORTED_EXTENSIONS = frozenset({".txt", ".md", ".markdown", ".json", ".csv", ".pdf"})
 
@@ -53,8 +52,8 @@ def extract_text_from_upload(filename: str, content: bytes) -> tuple[str, str]:
             raise ValidationError("Invalid JSON file.") from exc
 
     if ext == ".csv":
-        reader = csv.reader(io.StringIO(decoded))
-        lines = [" | ".join(row) for row in reader if any(cell.strip() for cell in row)]
+        csv_reader = csv.reader(io.StringIO(decoded))
+        lines = [" | ".join(row) for row in csv_reader if any(cell.strip() for cell in row)]
         text = "\n".join(lines)
         if not text.strip():
             raise ValidationError("CSV file contains no non-empty rows.")
