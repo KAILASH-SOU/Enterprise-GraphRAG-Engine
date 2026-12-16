@@ -1,14 +1,14 @@
+import asyncio
 import os
 import sys
+from unittest.mock import AsyncMock, MagicMock, patch
 
 backend_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 if backend_dir not in sys.path:
     sys.path.insert(0, backend_dir)
 
-from unittest.mock import patch
-
 from app.core.config import Settings
-from app.core.database import get_qdrant_client
+from app.core.database import get_postgres_pool, get_qdrant_client
 
 
 def test_get_qdrant_client_init():
@@ -49,3 +49,108 @@ def test_get_qdrant_client_init_with_api_key():
             url="http://localhost:6333",
             api_key="my-secret-api-key",
         )
+
+
+def _mock_asyncpg_module():
+    """Replace sys.modules['asyncpg'] with a mock so the deferred import
+    inside get_postgres_pool() uses it instead of the real (uninstalled) package."""
+    mock_asyncpg = MagicMock()
+    mock_asyncpg.create_pool = AsyncMock()
+    original = sys.modules.pop("asyncpg", None)
+    sys.modules["asyncpg"] = mock_asyncpg
+    return mock_asyncpg, original
+
+
+def _restore_asyncpg_module(original):
+    if original is not None:
+        sys.modules["asyncpg"] = original
+    else:
+        sys.modules.pop("asyncpg", None)
+
+
+async def test_get_postgres_pool_init():
+    settings = Settings(
+        neo4j_uri="bolt://localhost:7687",
+        neo4j_username="neo4j",
+        neo4j_password="password",
+        openai_api_key="sk-test",
+        postgres_url="postgresql://localhost:5432",
+        postgres_user="postgres",
+        postgres_password="postgres",
+        postgres_db="graphrag",
+    )
+
+    mock_asyncpg, original = _mock_asyncpg_module()
+    try:
+        await get_postgres_pool(settings)
+
+        mock_asyncpg.create_pool.assert_called_once_with(
+            host="localhost",
+            port=5432,
+            user="postgres",
+            password="postgres",
+            database="graphrag",
+        )
+    finally:
+        _restore_asyncpg_module(original)
+
+
+async def test_get_postgres_pool_init_no_password():
+    settings = Settings(
+        neo4j_uri="bolt://localhost:7687",
+        neo4j_username="neo4j",
+        neo4j_password="password",
+        openai_api_key="sk-test",
+        postgres_url="postgresql://localhost:5432",
+        postgres_user="postgres",
+        postgres_password="",
+        postgres_db="graphrag",
+    )
+
+    mock_asyncpg, original = _mock_asyncpg_module()
+    try:
+        await get_postgres_pool(settings)
+
+        mock_asyncpg.create_pool.assert_called_once_with(
+            host="localhost",
+            port=5432,
+            user="postgres",
+            password=None,
+            database="graphrag",
+        )
+    finally:
+        _restore_asyncpg_module(original)
+
+
+async def test_get_postgres_pool_init_custom_port():
+    settings = Settings(
+        neo4j_uri="bolt://localhost:7687",
+        neo4j_username="neo4j",
+        neo4j_password="password",
+        openai_api_key="sk-test",
+        postgres_url="postgresql://db.example.com:5433",
+        postgres_user="app_user",
+        postgres_password="app_pass",
+        postgres_db="app_db",
+    )
+
+    mock_asyncpg, original = _mock_asyncpg_module()
+    try:
+        await get_postgres_pool(settings)
+
+        mock_asyncpg.create_pool.assert_called_once_with(
+            host="db.example.com",
+            port=5433,
+            user="app_user",
+            password="app_pass",
+            database="app_db",
+        )
+    finally:
+        _restore_asyncpg_module(original)
+
+
+if __name__ == "__main__":
+    asyncio.run(test_get_postgres_pool_init())
+    asyncio.run(test_get_postgres_pool_init_no_password())
+    asyncio.run(test_get_postgres_pool_init_custom_port())
+    print("ALL POSTGRES TESTS PASSED")
