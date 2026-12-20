@@ -53,9 +53,9 @@ services:
       - key: NEO4J_DATABASE
         value: neo4j
       - key: QDRANT_URL
-        sync: false
+        value: ":memory:"
       - key: QDRANT_API_KEY
-        sync: false
+        value: ""
       - key: QDRANT_COLLECTION_NAME
         value: graphrag_embeddings
       - key: REDIS_URL

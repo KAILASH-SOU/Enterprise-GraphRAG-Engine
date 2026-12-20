@@ -31,8 +31,14 @@ def get_qdrant_client(settings: Settings) -> Any:
             "The 'qdrant-client' package is not installed. Install it with: uv add qdrant-client"
         )
 
+    url = settings.qdrant_url.strip()
+    if url == ":memory:":
+        return QdrantClient(":memory:")
+    if url.startswith("local://"):
+        return QdrantClient(path=url.removeprefix("local://"))
+
     return QdrantClient(
-        url=settings.qdrant_url,
+        url=url,
         api_key=settings.qdrant_api_key or None,
     )
 

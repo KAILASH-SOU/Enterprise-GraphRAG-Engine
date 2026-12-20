@@ -51,6 +51,36 @@ def test_get_qdrant_client_init_with_api_key():
         )
 
 
+def test_get_qdrant_client_in_memory():
+    settings = Settings(
+        neo4j_uri="bolt://localhost:7687",
+        neo4j_username="neo4j",
+        neo4j_password="password",
+        openai_api_key="sk-test",
+        qdrant_url=":memory:",
+    )
+
+    with patch("app.core.database.QdrantClient") as mock_qdrant:
+        get_qdrant_client(settings)
+
+        mock_qdrant.assert_called_once_with(":memory:")
+
+
+def test_get_qdrant_client_local_path():
+    settings = Settings(
+        neo4j_uri="bolt://localhost:7687",
+        neo4j_username="neo4j",
+        neo4j_password="password",
+        openai_api_key="sk-test",
+        qdrant_url="local:///tmp/qdrant_data",
+    )
+
+    with patch("app.core.database.QdrantClient") as mock_qdrant:
+        get_qdrant_client(settings)
+
+        mock_qdrant.assert_called_once_with(path="/tmp/qdrant_data")
+
+
 def _mock_asyncpg_module():
     """Replace sys.modules['asyncpg'] with a mock so the deferred import
     inside get_postgres_pool() uses it instead of the real (uninstalled) package."""
