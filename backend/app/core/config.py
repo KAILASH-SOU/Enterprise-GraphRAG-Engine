@@ -20,6 +20,7 @@ class Settings:
     postgres_user: str = "postgres"
     postgres_password: str = "postgres"
     postgres_db: str = "graphrag"
+    postgres_sslmode: str = ""
     app_env: str = "development"
     allowed_origins: tuple[str, ...] = ("http://localhost:8501", "http://127.0.0.1:8501")
     log_level: str = "INFO"
@@ -90,6 +91,7 @@ def load_settings() -> Settings:
     postgres_user = os.environ.get("POSTGRES_USER", "postgres").strip()
     postgres_password = os.environ.get("POSTGRES_PASSWORD", "postgres").strip()
     postgres_db = os.environ.get("POSTGRES_DB", "graphrag").strip()
+    postgres_sslmode = os.environ.get("POSTGRES_SSLMODE", "").strip().lower()
 
     redis_url = os.environ.get("REDIS_URL", "redis://localhost:6379/0").strip()
     celery_broker_url = os.environ.get("CELERY_BROKER_URL", "redis://localhost:6379/1").strip()
@@ -124,6 +126,7 @@ def load_settings() -> Settings:
         postgres_user=postgres_user,
         postgres_password=postgres_password,
         postgres_db=postgres_db,
+        postgres_sslmode=postgres_sslmode,
         redis_url=redis_url,
         celery_broker_url=celery_broker_url,
         celery_result_backend=celery_result_backend,

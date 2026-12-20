@@ -1,0 +1,80 @@
+# Render Blueprint for one-click free-tier deployment (no AWS, no separate worker).
+# Connects to managed free-tier Neon (Postgres), Neo4j AuraDB, Qdrant Cloud, and Upstash Redis.
+# Uses CELERY_TASK_ALWAYS_EAGER=true so document ingestion runs inside the backend service.
+
+services:
+  - type: web
+    name: enterprise-graphrag-backend
+    runtime: docker
+    plan: free
+    dockerfilePath: ./infra/Dockerfile.backend
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: PORT
+        value: "8000"
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      - key: APP_SECRET_KEY
+        generateValue: true
+      - key: ALLOWED_ORIGINS
+        sync: false
+      - key: LOG_LEVEL
+        value: INFO
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_MODEL
+        value: gpt-4o-mini
+      - key: OPENAI_COMPLEX_MODEL
+        value: gpt-4o-mini
+      - key: OPENAI_EMBEDDING_MODEL
+        value: text-embedding-3-small
+      - key: EMBEDDING_DIMENSION
+        value: "1536"
+      - key: POSTGRES_URL
+        sync: false
+      - key: POSTGRES_USER
+        sync: false
+      - key: POSTGRES_PASSWORD
+        sync: false
+      - key: POSTGRES_DB
+        sync: false
+      - key: POSTGRES_SSLMODE
+        value: require
+      - key: NEO4J_URI
+        sync: false
+      - key: NEO4J_USERNAME
+        value: neo4j
+      - key: NEO4J_PASSWORD
+        sync: false
+      - key: NEO4J_DATABASE
+        value: neo4j
+      - key: QDRANT_URL
+        sync: false
+      - key: QDRANT_API_KEY
+        sync: false
+      - key: QDRANT_COLLECTION_NAME
+        value: graphrag_embeddings
+      - key: REDIS_URL
+        sync: false
+      - key: CELERY_TASK_ALWAYS_EAGER
+        value: "true"
+
+  - type: web
+    name: enterprise-graphrag-frontend
+    runtime: docker
+    plan: free
+    dockerfilePath: ./infra/Dockerfile.frontend
+    dockerContext: .
+    healthCheckPath: /_stcore/health
+    autoDeploy: true
+    envVars:
+      - key: PORT
+        value: "8501"
+      - key: API_BASE_URL
+        sync: false
+      - key: REQUEST_TIMEOUT_SECONDS
+        value: "60.0"

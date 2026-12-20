@@ -1,5 +1,5 @@
 from typing import Any
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 from app.core.config import Settings
 
@@ -47,14 +47,26 @@ async def get_postgres_pool(settings: Settings) -> Any:
         ) from exc
 
     parsed = urlparse(settings.postgres_url)
+    query_sslmode = parse_qs(parsed.query).get("sslmode", [""])[0].strip().lower()
+    sslmode = settings.postgres_sslmode.strip().lower() or query_sslmode
 
-    return await asyncpg.create_pool(
-        host=parsed.hostname or "localhost",
-        port=parsed.port or 5432,
-        user=settings.postgres_user,
-        password=settings.postgres_password or None,
-        database=settings.postgres_db,
-    )
+    pool_kwargs: dict[str, Any] = {
+        "host": parsed.hostname or "localhost",
+        "port": parsed.port or 5432,
+        "user": settings.postgres_user,
+        "password": settings.postgres_password or None,
+        "database": settings.postgres_db,
+    }
+    if sslmode:
+        allowed_sslmodes = ("disable", "allow", "prefer", "require", "verify-ca", "verify-full")
+        if sslmode not in allowed_sslmodes:
+            raise ValueError(
+                f"Unsupported POSTGRES_SSLMODE '{sslmode}'. "
+                f"Expected one of: {', '.join(allowed_sslmodes)}."
+            )
+        pool_kwargs["ssl"] = sslmode
+
+    return await asyncpg.create_pool(**pool_kwargs)
 
 
 def get_redis_client(settings: Settings) -> Any:

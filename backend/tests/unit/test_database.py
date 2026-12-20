@@ -149,8 +149,89 @@ async def test_get_postgres_pool_init_custom_port():
         _restore_asyncpg_module(original)
 
 
+async def test_get_postgres_pool_init_with_sslmode_setting():
+    settings = Settings(
+        neo4j_uri="bolt://localhost:7687",
+        neo4j_username="neo4j",
+        neo4j_password="password",
+        openai_api_key="sk-test",
+        postgres_url="postgresql://ep-cool-host.neon.tech:5432",
+        postgres_user="neon_user",
+        postgres_password="neon_password",
+        postgres_db="neondb",
+        postgres_sslmode="require",
+    )
+
+    mock_asyncpg, original = _mock_asyncpg_module()
+    try:
+        await get_postgres_pool(settings)
+
+        mock_asyncpg.create_pool.assert_called_once_with(
+            host="ep-cool-host.neon.tech",
+            port=5432,
+            user="neon_user",
+            password="neon_password",
+            database="neondb",
+            ssl="require",
+        )
+    finally:
+        _restore_asyncpg_module(original)
+
+
+async def test_get_postgres_pool_init_with_sslmode_query_param():
+    settings = Settings(
+        neo4j_uri="bolt://localhost:7687",
+        neo4j_username="neo4j",
+        neo4j_password="password",
+        openai_api_key="sk-test",
+        postgres_url="postgresql://ep-cool-host.neon.tech:5432/neondb?sslmode=require",
+        postgres_user="neon_user",
+        postgres_password="neon_password",
+        postgres_db="neondb",
+    )
+
+    mock_asyncpg, original = _mock_asyncpg_module()
+    try:
+        await get_postgres_pool(settings)
+
+        mock_asyncpg.create_pool.assert_called_once_with(
+            host="ep-cool-host.neon.tech",
+            port=5432,
+            user="neon_user",
+            password="neon_password",
+            database="neondb",
+            ssl="require",
+        )
+    finally:
+        _restore_asyncpg_module(original)
+
+
+async def test_get_postgres_pool_invalid_sslmode():
+    settings = Settings(
+        neo4j_uri="bolt://localhost:7687",
+        neo4j_username="neo4j",
+        neo4j_password="password",
+        openai_api_key="sk-test",
+        postgres_url="postgresql://localhost:5432",
+        postgres_sslmode="invalid-mode",
+    )
+
+    mock_asyncpg, original = _mock_asyncpg_module()
+    try:
+        try:
+            await get_postgres_pool(settings)
+            assert False, "Expected ValueError for unsupported POSTGRES_SSLMODE"
+        except ValueError as exc:
+            assert "POSTGRES_SSLMODE" in str(exc)
+    finally:
+        _restore_asyncpg_module(original)
+
+
 if __name__ == "__main__":
     asyncio.run(test_get_postgres_pool_init())
     asyncio.run(test_get_postgres_pool_init_no_password())
     asyncio.run(test_get_postgres_pool_init_custom_port())
+    asyncio.run(test_get_postgres_pool_init_with_sslmode_setting())
+    asyncio.run(test_get_postgres_pool_init_with_sslmode_query_param())
+    asyncio.run(test_get_postgres_pool_invalid_sslmode())
     print("ALL POSTGRES TESTS PASSED")
