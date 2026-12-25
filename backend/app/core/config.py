@@ -11,6 +11,7 @@ class Settings:
     neo4j_database: str = "neo4j"
     openai_model: str = "gpt-4o-mini"
     openai_embedding_model: str = "text-embedding-3-small"
+    embedding_provider: str = "openai"
     app_debug: bool = False
     app_secret_key: str = ""
     qdrant_url: str = "http://localhost:6333"
@@ -64,13 +65,27 @@ def load_settings() -> Settings:
     neo4j_password = _require_env("NEO4J_PASSWORD")
     neo4j_database = os.environ.get("NEO4J_DATABASE", "neo4j").strip()
 
-    openai_api_key = _require_env("OPENAI_API_KEY")
-    openai_base_url = os.environ.get("OPENAI_BASE_URL", "").strip()
-    openai_model = os.environ.get("OPENAI_MODEL", "gpt-4o-mini").strip()
-    openai_complex_model = os.environ.get("OPENAI_COMPLEX_MODEL", openai_model).strip()
-    openai_embedding_model = os.environ.get(
-        "OPENAI_EMBEDDING_MODEL", "text-embedding-3-small"
-    ).strip()
+    groq_api_key = os.environ.get("GROQ_API_KEY", "").strip()
+    openai_api_key = os.environ.get("OPENAI_API_KEY", "").strip() or groq_api_key
+    if not openai_api_key:
+        raise ValueError(
+            "Required environment variable 'OPENAI_API_KEY' (or 'GROQ_API_KEY') "
+            "is not set or is empty."
+        )
+
+    raw_base_url = os.environ.get("OPENAI_BASE_URL", "").strip()
+    is_groq = bool(groq_api_key and not os.environ.get("OPENAI_API_KEY", "").strip()) or (
+        "groq.com" in raw_base_url.lower()
+    )
+    openai_base_url = raw_base_url or ("https://api.groq.com/openai/v1" if is_groq else "")
+
+    default_model = "llama-3.1-8b-instant" if is_groq else "gpt-4o-mini"
+    default_complex_model = "llama-3.3-70b-versatile" if is_groq else default_model
+    openai_model = os.environ.get("OPENAI_MODEL", "").strip() or default_model
+    openai_complex_model = (
+        os.environ.get("OPENAI_COMPLEX_MODEL", "").strip()
+        or (default_complex_model if is_groq else openai_model)
+    )
 
     app_env = os.environ.get("APP_ENV", "development").strip().lower()
     app_debug = _parse_bool(os.environ.get("APP_DEBUG"), default=False)
@@ -108,6 +123,28 @@ def load_settings() -> Settings:
     if vector_backend == "pinecone" and not pinecone_api_key:
         raise ValueError("PINECONE_API_KEY is required when VECTOR_BACKEND=pinecone.")
 
+    raw_embedding_provider = os.environ.get("EMBEDDING_PROVIDER", "").strip().lower()
+    embedding_provider = raw_embedding_provider or (
+        "pinecone" if (is_groq and pinecone_api_key) else "openai"
+    )
+    if embedding_provider not in ("openai", "pinecone"):
+        raise ValueError(
+            f"Unsupported EMBEDDING_PROVIDER '{embedding_provider}'. "
+            "Expected 'openai' or 'pinecone'."
+        )
+    if embedding_provider == "pinecone" and not pinecone_api_key:
+        raise ValueError("PINECONE_API_KEY is required when EMBEDDING_PROVIDER=pinecone.")
+
+    default_emb_model = (
+        "llama-text-embed-v2" if embedding_provider == "pinecone" else "text-embedding-3-small"
+    )
+    default_emb_dim = 1024 if embedding_provider == "pinecone" else 1536
+    openai_embedding_model = (
+        os.environ.get("OPENAI_EMBEDDING_MODEL", "").strip() or default_emb_model
+    )
+    raw_emb_dim = os.environ.get("EMBEDDING_DIMENSION", "").strip()
+    embedding_dimension = int(raw_emb_dim) if raw_emb_dim else default_emb_dim
+
     postgres_url = os.environ.get("POSTGRES_URL", "postgresql://localhost:5432").strip()
     postgres_user = os.environ.get("POSTGRES_USER", "postgres").strip()
     postgres_password = os.environ.get("POSTGRES_PASSWORD", "postgres").strip()
@@ -130,6 +167,7 @@ def load_settings() -> Settings:
         openai_model=openai_model,
         openai_complex_model=openai_complex_model,
         openai_embedding_model=openai_embedding_model,
+        embedding_provider=embedding_provider,
         app_debug=app_debug,
         app_secret_key=app_secret_key,
         app_env=app_env,
@@ -137,7 +175,7 @@ def load_settings() -> Settings:
         log_level=os.environ.get("LOG_LEVEL", "INFO").strip().upper(),
         rate_limit_per_minute=int(os.environ.get("RATE_LIMIT_PER_MINUTE", "120")),
         max_upload_bytes=int(os.environ.get("MAX_UPLOAD_BYTES", str(10 * 1024 * 1024))),
-        embedding_dimension=int(os.environ.get("EMBEDDING_DIMENSION", "1536")),
+        embedding_dimension=embedding_dimension,
         max_context_tokens=int(os.environ.get("MAX_CONTEXT_TOKENS", "3500")),
         llm_timeout_seconds=float(os.environ.get("LLM_TIMEOUT_SECONDS", "30.0")),
         qdrant_url=qdrant_url,

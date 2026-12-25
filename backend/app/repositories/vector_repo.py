@@ -119,6 +119,10 @@ class PineconeVectorRepository:
         self._host = host.strip()
         self._index: Any | None = None
 
+    @property
+    def client(self) -> Any:
+        return self._client
+
     def _get_index(self) -> Any:
         if self._index is None:
             if self._host:

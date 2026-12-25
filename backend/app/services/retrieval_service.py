@@ -3,6 +3,7 @@ import time
 from typing import Any
 
 from app.core.config import Settings
+from app.core.database import get_pinecone_client
 from app.core.exceptions import ExternalServiceError, ValidationError
 from app.core.llm import estimate_cost_usd, estimate_tokens
 from app.core.logging import get_logger
@@ -403,8 +404,23 @@ class RetrievalService:
         cached = await self._cache_repo.get_cached_embedding(model, question)
         if cached is not None:
             return cached
+        pinecone_client = None
+        if self._settings.embedding_provider == "pinecone":
+            pinecone_client = (
+                self._vector_repo.client
+                if isinstance(self._vector_repo, PineconeVectorRepository)
+                else get_pinecone_client(self._settings)
+            )
         try:
-            vec = await get_embedding(question, self._openai_client, model=model)
+            vec = await get_embedding(
+                question,
+                self._openai_client,
+                model=model,
+                embedding_provider=self._settings.embedding_provider,
+                pinecone_client=pinecone_client,
+                input_type="query",
+                dimension=self._settings.embedding_dimension,
+            )
         except Exception as exc:
             raise ExternalServiceError("Failed to generate query embedding.") from exc
         await self._cache_repo.set_cached_embedding(model, question, vec)

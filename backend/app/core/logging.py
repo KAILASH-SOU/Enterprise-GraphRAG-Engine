@@ -16,6 +16,7 @@ _SENSITIVE_KEYS = frozenset(
         "authorization",
         "api_key",
         "openai_api_key",
+        "groq_api_key",
         "qdrant_api_key",
         "pinecone_api_key",
         "app_secret_key",

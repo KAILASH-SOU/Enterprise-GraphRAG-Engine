@@ -10,6 +10,9 @@ _MODEL_PRICING_PER_1M: dict[str, tuple[float, float]] = {
     "gpt-4.1": (2.00, 8.00),
     "text-embedding-3-small": (0.02, 0.0),
     "text-embedding-3-large": (0.13, 0.0),
+    "llama-3.1-8b-instant": (0.0, 0.0),
+    "llama-3.3-70b-versatile": (0.0, 0.0),
+    "llama-text-embed-v2": (0.0, 0.0),
 }
 
 

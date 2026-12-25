@@ -2,6 +2,7 @@ import asyncio
 from typing import Any
 
 from app.core.config import Settings
+from app.core.database import get_pinecone_client
 from app.core.llm import estimate_tokens
 from app.core.logging import get_logger
 from app.models.domain import ExtractedEntity, ExtractedRelationship
@@ -133,11 +134,23 @@ async def run_enterprise_ingestion(
                 "relationships_created": 0,
             }
 
+        pinecone_client = None
+        if settings.embedding_provider == "pinecone":
+            pinecone_client = (
+                vector_repo.client
+                if isinstance(vector_repo, PineconeVectorRepository)
+                else get_pinecone_client(settings)
+            )
+
         embeddings = await get_embeddings_batch(
             chunks,
             openai_client,
             model=settings.openai_embedding_model,
             cache_repo=cache_repo,
+            embedding_provider=settings.embedding_provider,
+            pinecone_client=pinecone_client,
+            input_type="passage",
+            dimension=settings.embedding_dimension,
         )
 
         # Extract entities/relationships concurrently per chunk (bounded to avoid rate bursts)
