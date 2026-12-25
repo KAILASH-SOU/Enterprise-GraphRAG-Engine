@@ -8,26 +8,30 @@ if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
 from app.core.config import load_settings  # noqa: E402
-from app.core.database import get_neo4j_driver, get_postgres_pool, get_qdrant_client  # noqa: E402
+from app.core.database import (  # noqa: E402
+    get_neo4j_driver,
+    get_postgres_pool,
+    get_vector_client,
+)
 from app.db.migrations import (  # noqa: E402
     ensure_neo4j_indexes,
-    ensure_qdrant_collection,
+    ensure_vector_store,
     run_postgres_migrations,
 )
 
 
 async def main() -> None:
-    """Initializes PostgreSQL tables, Qdrant collection/indexes, and Neo4j indexes."""
+    """Initializes PostgreSQL tables, vector store (Pinecone/Qdrant), and Neo4j indexes."""
     settings = load_settings()
     pool = await get_postgres_pool(settings)
     driver = get_neo4j_driver(settings)
-    qdrant = get_qdrant_client(settings)
+    vector_client = get_vector_client(settings)
 
     try:
         await run_postgres_migrations(pool)
-        ensure_qdrant_collection(qdrant, settings)
+        ensure_vector_store(vector_client, settings)
         ensure_neo4j_indexes(driver, settings)
-        print("Database, Qdrant, and Neo4j initialization completed.")
+        print(f"Database, {settings.vector_backend}, and Neo4j initialization completed.")
     finally:
         await pool.close()
         driver.close()

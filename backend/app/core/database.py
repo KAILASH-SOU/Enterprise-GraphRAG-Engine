@@ -8,6 +8,14 @@ try:
 except ImportError:  # pragma: no cover
     QdrantClient = None  # type: ignore[assignment,misc]
 
+Pinecone: Any
+try:
+    from pinecone import Pinecone as _Pinecone
+
+    Pinecone = _Pinecone
+except ImportError:  # pragma: no cover
+    Pinecone = None
+
 
 def get_neo4j_driver(settings: Settings) -> Any:
     """Creates a Neo4j driver configured from application settings."""
@@ -41,6 +49,26 @@ def get_qdrant_client(settings: Settings) -> Any:
         url=url,
         api_key=settings.qdrant_api_key or None,
     )
+
+
+def get_pinecone_client(settings: Settings) -> Any:
+    """Creates a Pinecone vector database client from application settings."""
+    if Pinecone is None:
+        raise ImportError(
+            "The 'pinecone' package is not installed. Install it with: uv add pinecone"
+        )
+    api_key = settings.pinecone_api_key.strip()
+    if not api_key:
+        raise ValueError("PINECONE_API_KEY is required to initialize the Pinecone client.")
+
+    return Pinecone(api_key=api_key)
+
+
+def get_vector_client(settings: Settings) -> Any:
+    """Creates the configured vector store client (Pinecone or Qdrant)."""
+    if settings.vector_backend == "pinecone":
+        return get_pinecone_client(settings)
+    return get_qdrant_client(settings)
 
 
 async def get_postgres_pool(settings: Settings) -> Any:

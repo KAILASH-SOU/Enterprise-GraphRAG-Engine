@@ -12,7 +12,7 @@ from app.pipeline.parser import compute_content_hash
 from app.repositories.cache_repo import CacheRepository
 from app.repositories.document_repo import DocumentRepository
 from app.repositories.graph_repo import GraphRepository
-from app.repositories.vector_repo import VectorRepository
+from app.repositories.vector_repo import PineconeVectorRepository, VectorRepository
 
 logger = get_logger(__name__)
 
@@ -106,7 +106,7 @@ async def run_enterprise_ingestion(
     text: str,
     settings: Settings,
     document_repo: DocumentRepository,
-    vector_repo: VectorRepository,
+    vector_repo: VectorRepository | PineconeVectorRepository,
     graph_repo: GraphRepository,
     cache_repo: CacheRepository,
     openai_client: Any,

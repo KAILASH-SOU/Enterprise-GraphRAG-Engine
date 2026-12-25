@@ -12,15 +12,15 @@ from app.core.config import load_settings
 from app.core.database import (
     get_neo4j_driver,
     get_postgres_pool,
-    get_qdrant_client,
     get_redis_client,
+    get_vector_client,
 )
 from app.core.exceptions import register_exception_handlers
 from app.core.llm import get_openai_client
 from app.core.logging import configure_logging, get_logger, request_id_var
 from app.db.migrations import (
     ensure_neo4j_indexes,
-    ensure_qdrant_collection,
+    ensure_vector_store,
     run_postgres_migrations,
 )
 from app.workers.tasks import dispatch_ingestion_task
@@ -34,18 +34,18 @@ async def lifespan(app: FastAPI):
     configure_logging(settings.log_level)
 
     driver = get_neo4j_driver(settings)
-    qdrant_client = get_qdrant_client(settings)
+    vector_client = get_vector_client(settings)
     postgres_pool = await get_postgres_pool(settings)
     redis_client = get_redis_client(settings)
     openai_client = get_openai_client(settings)
 
     await run_postgres_migrations(postgres_pool)
     try:
-        ensure_qdrant_collection(qdrant_client, settings)
+        ensure_vector_store(vector_client, settings)
     except Exception as exc:
         logger.warning(
-            "Qdrant collection initialization deferred",
-            extra={"extra_data": {"error": str(exc)}},
+            "Vector store initialization deferred",
+            extra={"extra_data": {"backend": settings.vector_backend, "error": str(exc)}},
         )
     try:
         ensure_neo4j_indexes(driver, settings)
@@ -58,7 +58,8 @@ async def lifespan(app: FastAPI):
     try:
         app.state.settings = settings
         app.state.neo4j_driver = driver
-        app.state.qdrant_client = qdrant_client
+        app.state.vector_client = vector_client
+        app.state.qdrant_client = vector_client if settings.vector_backend == "qdrant" else None
         app.state.postgres_pool = postgres_pool
         app.state.redis_client = redis_client
         app.state.openai_client = openai_client

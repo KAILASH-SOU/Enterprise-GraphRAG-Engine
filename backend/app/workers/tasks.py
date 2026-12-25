@@ -5,8 +5,8 @@ from app.core.config import load_settings
 from app.core.database import (
     get_neo4j_driver,
     get_postgres_pool,
-    get_qdrant_client,
     get_redis_client,
+    get_vector_client,
 )
 from app.core.llm import get_openai_client
 from app.core.logging import get_logger
@@ -14,7 +14,7 @@ from app.pipeline.ingest import run_enterprise_ingestion
 from app.repositories.cache_repo import CacheRepository
 from app.repositories.document_repo import DocumentRepository
 from app.repositories.graph_repo import GraphRepository
-from app.repositories.vector_repo import VectorRepository
+from app.repositories.vector_repo import create_vector_repository
 from app.workers.celery_app import celery_app
 
 logger = get_logger(__name__)
@@ -24,13 +24,13 @@ async def _execute_ingestion_async(payload: dict[str, Any]) -> dict[str, Any]:
     settings = load_settings()
     postgres_pool = await get_postgres_pool(settings)
     neo4j_driver = get_neo4j_driver(settings)
-    qdrant_client = get_qdrant_client(settings)
+    vector_client = get_vector_client(settings)
     redis_client = get_redis_client(settings)
     openai_client = get_openai_client(settings)
 
     try:
         doc_repo = DocumentRepository(postgres_pool)
-        vector_repo = VectorRepository(qdrant_client, settings.qdrant_collection_name)
+        vector_repo = create_vector_repository(vector_client, settings)
         graph_repo = GraphRepository(neo4j_driver, settings.neo4j_database)
         cache_repo = CacheRepository(redis_client, settings.cache_ttl_seconds)
 

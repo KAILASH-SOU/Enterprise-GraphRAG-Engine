@@ -47,16 +47,34 @@ async def readiness_check(request: Request) -> Response:
         checks["neo4j"] = "error"
         healthy = False
 
-    # Qdrant check
-    try:
-        qdrant = getattr(request.app.state, "qdrant_client", None)
-        if qdrant is None:
-            raise RuntimeError("qdrant_client missing")
-        qdrant.get_collections()
-        checks["qdrant"] = "ok"
-    except Exception:
-        checks["qdrant"] = "error"
-        healthy = False
+    # Vector DB check (Pinecone or Qdrant)
+    settings = getattr(request.app.state, "settings", None)
+    vector_backend = getattr(settings, "vector_backend", "qdrant")
+    vector_client = getattr(request.app.state, "vector_client", None) or getattr(
+        request.app.state, "qdrant_client", None
+    )
+    if vector_backend == "pinecone":
+        try:
+            if vector_client is None:
+                raise RuntimeError("pinecone client missing")
+            pinecone_host = getattr(settings, "pinecone_host", "")
+            if pinecone_host:
+                vector_client.Index(host=pinecone_host).describe_index_stats()
+            else:
+                vector_client.list_indexes()
+            checks["pinecone"] = "ok"
+        except Exception:
+            checks["pinecone"] = "error"
+            healthy = False
+    else:
+        try:
+            if vector_client is None:
+                raise RuntimeError("qdrant_client missing")
+            vector_client.get_collections()
+            checks["qdrant"] = "ok"
+        except Exception:
+            checks["qdrant"] = "error"
+            healthy = False
 
     # Redis check
     try:

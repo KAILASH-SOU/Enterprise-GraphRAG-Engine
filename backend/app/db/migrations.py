@@ -179,6 +179,60 @@ def ensure_qdrant_collection(qdrant_client: Any, settings: Settings) -> None:
         )
 
 
+def ensure_pinecone_index(pinecone_client: Any, settings: Settings) -> None:
+    """Ensures the configured Pinecone serverless index exists."""
+    index_name = settings.pinecone_index_name
+    if settings.pinecone_host:
+        return
+
+    exists = False
+    if hasattr(pinecone_client, "has_index"):
+        exists = bool(pinecone_client.has_index(index_name))
+    else:
+        listed = pinecone_client.list_indexes()
+        if hasattr(listed, "names"):
+            exists = index_name in set(listed.names())
+        else:
+            existing_names: set[str] = set()
+            for item in listed:
+                name = item.get("name") if isinstance(item, dict) else getattr(item, "name", "")
+                if name:
+                    existing_names.add(str(name))
+            exists = index_name in existing_names
+
+    if not exists:
+        from pinecone import ServerlessSpec
+
+        pinecone_client.create_index(
+            name=index_name,
+            dimension=settings.embedding_dimension,
+            metric="cosine",
+            spec=ServerlessSpec(
+                cloud=settings.pinecone_cloud,
+                region=settings.pinecone_region,
+            ),
+        )
+        logger.info(
+            "Created Pinecone index",
+            extra={
+                "extra_data": {
+                    "index_name": index_name,
+                    "dimension": settings.embedding_dimension,
+                    "cloud": settings.pinecone_cloud,
+                    "region": settings.pinecone_region,
+                }
+            },
+        )
+
+
+def ensure_vector_store(vector_client: Any, settings: Settings) -> None:
+    """Initializes the configured vector backend (Pinecone index or Qdrant collection)."""
+    if settings.vector_backend == "pinecone":
+        ensure_pinecone_index(vector_client, settings)
+    else:
+        ensure_qdrant_collection(vector_client, settings)
+
+
 def ensure_neo4j_indexes(neo4j_driver: Any, settings: Settings) -> None:
     """Creates Neo4j indexes for fast tenant-scoped graph lookups."""
     statements = [

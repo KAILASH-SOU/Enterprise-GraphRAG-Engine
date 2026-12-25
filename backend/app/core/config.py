@@ -16,6 +16,12 @@ class Settings:
     qdrant_url: str = "http://localhost:6333"
     qdrant_api_key: str = ""
     qdrant_collection_name: str = "graphrag_embeddings"
+    vector_backend: str = "qdrant"
+    pinecone_api_key: str = ""
+    pinecone_index_name: str = "graphrag-embeddings"
+    pinecone_cloud: str = "aws"
+    pinecone_region: str = "us-east-1"
+    pinecone_host: str = ""
     postgres_url: str = "postgresql://localhost:5432"
     postgres_user: str = "postgres"
     postgres_password: str = "postgres"
@@ -87,6 +93,21 @@ def load_settings() -> Settings:
     qdrant_api_key = os.environ.get("QDRANT_API_KEY", "").strip()
     qdrant_collection_name = os.environ.get("QDRANT_COLLECTION_NAME", "graphrag_embeddings").strip()
 
+    pinecone_api_key = os.environ.get("PINECONE_API_KEY", "").strip()
+    pinecone_index_name = os.environ.get("PINECONE_INDEX_NAME", "graphrag-embeddings").strip()
+    pinecone_cloud = os.environ.get("PINECONE_CLOUD", "aws").strip().lower()
+    pinecone_region = os.environ.get("PINECONE_REGION", "us-east-1").strip().lower()
+    pinecone_host = os.environ.get("PINECONE_HOST", "").strip()
+
+    raw_vector_backend = os.environ.get("VECTOR_BACKEND", "").strip().lower()
+    vector_backend = raw_vector_backend or ("pinecone" if pinecone_api_key else "qdrant")
+    if vector_backend not in ("qdrant", "pinecone"):
+        raise ValueError(
+            f"Unsupported VECTOR_BACKEND '{vector_backend}'. Expected 'qdrant' or 'pinecone'."
+        )
+    if vector_backend == "pinecone" and not pinecone_api_key:
+        raise ValueError("PINECONE_API_KEY is required when VECTOR_BACKEND=pinecone.")
+
     postgres_url = os.environ.get("POSTGRES_URL", "postgresql://localhost:5432").strip()
     postgres_user = os.environ.get("POSTGRES_USER", "postgres").strip()
     postgres_password = os.environ.get("POSTGRES_PASSWORD", "postgres").strip()
@@ -122,6 +143,12 @@ def load_settings() -> Settings:
         qdrant_url=qdrant_url,
         qdrant_api_key=qdrant_api_key,
         qdrant_collection_name=qdrant_collection_name,
+        vector_backend=vector_backend,
+        pinecone_api_key=pinecone_api_key,
+        pinecone_index_name=pinecone_index_name,
+        pinecone_cloud=pinecone_cloud,
+        pinecone_region=pinecone_region,
+        pinecone_host=pinecone_host,
         postgres_url=postgres_url,
         postgres_user=postgres_user,
         postgres_password=postgres_password,

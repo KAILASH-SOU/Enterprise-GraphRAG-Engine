@@ -12,7 +12,7 @@ from app.repositories.cache_repo import CacheRepository
 from app.repositories.document_repo import DocumentRepository
 from app.repositories.graph_repo import GraphRepository
 from app.repositories.tenant_repo import TenantRepository
-from app.repositories.vector_repo import VectorRepository
+from app.repositories.vector_repo import PineconeVectorRepository, VectorRepository
 
 logger = get_logger(__name__)
 
@@ -156,7 +156,7 @@ class RetrievalService:
         *,
         settings: Settings,
         document_repo: DocumentRepository,
-        vector_repo: VectorRepository,
+        vector_repo: VectorRepository | PineconeVectorRepository,
         graph_repo: GraphRepository,
         cache_repo: CacheRepository,
         analytics_repo: AnalyticsRepository,

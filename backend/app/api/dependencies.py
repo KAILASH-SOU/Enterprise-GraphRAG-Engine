@@ -8,7 +8,11 @@ from app.repositories.cache_repo import CacheRepository
 from app.repositories.document_repo import DocumentRepository
 from app.repositories.graph_repo import GraphRepository
 from app.repositories.tenant_repo import TenantRepository
-from app.repositories.vector_repo import VectorRepository
+from app.repositories.vector_repo import (
+    PineconeVectorRepository,
+    VectorRepository,
+    create_vector_repository,
+)
 from app.services.analytics_service import AnalyticsService
 from app.services.auth_service import AuthService
 from app.services.document_service import DocumentService
@@ -34,8 +38,11 @@ def get_analytics_repo(request: Request) -> AnalyticsRepository:
 
 def get_vector_repo(
     request: Request, settings: Settings = Depends(get_settings)
-) -> VectorRepository:
-    return VectorRepository(request.app.state.qdrant_client, settings.qdrant_collection_name)
+) -> VectorRepository | PineconeVectorRepository:
+    vector_client = getattr(request.app.state, "vector_client", None)
+    if vector_client is None:
+        vector_client = getattr(request.app.state, "qdrant_client", None)
+    return create_vector_repository(vector_client, settings)
 
 
 def get_graph_repo(request: Request, settings: Settings = Depends(get_settings)) -> GraphRepository:
@@ -59,7 +66,7 @@ def get_document_service(
     settings: Settings = Depends(get_settings),
     document_repo: DocumentRepository = Depends(get_document_repo),
     tenant_repo: TenantRepository = Depends(get_tenant_repo),
-    vector_repo: VectorRepository = Depends(get_vector_repo),
+    vector_repo: VectorRepository | PineconeVectorRepository = Depends(get_vector_repo),
     graph_repo: GraphRepository = Depends(get_graph_repo),
     cache_repo: CacheRepository = Depends(get_cache_repo),
 ) -> DocumentService:
@@ -80,7 +87,7 @@ def get_retrieval_service(
     request: Request,
     settings: Settings = Depends(get_settings),
     document_repo: DocumentRepository = Depends(get_document_repo),
-    vector_repo: VectorRepository = Depends(get_vector_repo),
+    vector_repo: VectorRepository | PineconeVectorRepository = Depends(get_vector_repo),
     graph_repo: GraphRepository = Depends(get_graph_repo),
     cache_repo: CacheRepository = Depends(get_cache_repo),
     analytics_repo: AnalyticsRepository = Depends(get_analytics_repo),

@@ -1,5 +1,5 @@
 # Render Blueprint for one-click free-tier deployment (no AWS, no separate worker).
-# Connects to managed free-tier Neon (Postgres), Neo4j AuraDB, Qdrant Cloud, and Upstash Redis.
+# Connects to managed free-tier Neon (Postgres), Neo4j AuraDB, Pinecone Starter, and Upstash Redis.
 # Uses CELERY_TASK_ALWAYS_EAGER=true so document ingestion runs inside the backend service.
 
 services:
@@ -26,6 +26,8 @@ services:
         value: INFO
       - key: OPENAI_API_KEY
         sync: false
+      - key: OPENAI_BASE_URL
+        value: ""
       - key: OPENAI_MODEL
         value: gpt-4o-mini
       - key: OPENAI_COMPLEX_MODEL
@@ -52,12 +54,18 @@ services:
         sync: false
       - key: NEO4J_DATABASE
         value: neo4j
-      - key: QDRANT_URL
-        value: ":memory:"
-      - key: QDRANT_API_KEY
+      - key: VECTOR_BACKEND
+        value: pinecone
+      - key: PINECONE_API_KEY
+        sync: false
+      - key: PINECONE_INDEX_NAME
+        value: graphrag-embeddings
+      - key: PINECONE_CLOUD
+        value: aws
+      - key: PINECONE_REGION
+        value: us-east-1
+      - key: PINECONE_HOST
         value: ""
-      - key: QDRANT_COLLECTION_NAME
-        value: graphrag_embeddings
       - key: REDIS_URL
         sync: false
       - key: CELERY_TASK_ALWAYS_EAGER
