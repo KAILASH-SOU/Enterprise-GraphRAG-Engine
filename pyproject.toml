@@ -53,3 +53,6 @@ warn_unused_ignores = true
 
 [tool.uv]
 package = false
+
+[tool.vercel]
+entrypoint = "api.index:app"
